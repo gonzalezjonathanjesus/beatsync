@@ -138,6 +138,8 @@ a la última versión.
    `installer/BeatSync.iss`, `installer/version_info.txt` e `installer/crear_instalador.bat`.
 2. Anotá los cambios en [CHANGELOG.md](CHANGELOG.md).
 3. `git commit -am "BeatSync X.Y.Z" && git tag vX.Y.Z && git push --follow-tags`
+   (o, desde GitHub: *Releases → Draft a new release*, etiqueta `vX.Y.Z` sobre `main`, *Publish*).
+   Las notas de la versión salen solas de CHANGELOG.md.
 
 Para armarlos a mano: `installer\crear_instalador.bat` (Windows) o
 `bash installer/crear_instalador_mac.command` (Mac).

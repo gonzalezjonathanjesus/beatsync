@@ -87,13 +87,33 @@ jobs:
           cp out/BeatSync-Setup-*.exe out/BeatSync-Windows.exe
           cp out/*-mac-apple-silicon.dmg out/BeatSync-Mac-Apple-Silicon.dmg
           cp out/*-mac-intel.dmg out/BeatSync-Mac-Intel.dmg
+      - uses: actions/checkout@v5
+        with:
+          path: src
+      - name: Notas de la versión (desde CHANGELOG.md)
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          echo "NOMBRE=BeatSync $V" >> "$GITHUB_ENV"
+          {
+            echo "## Descargar"
+            echo
+            echo "- **Windows 10/11:** \`BeatSync-Windows.exe\`. Si aparece \"Windows protegió tu PC\": *Más información → Ejecutar de todas formas*."
+            echo "- **Mac Apple Silicon (M1/M2/M3/M4):** \`BeatSync-Mac-Apple-Silicon.dmg\`"
+            echo "- **Mac Intel:** \`BeatSync-Mac-Intel.dmg\`"
+            echo
+            echo "En Mac, arrastrá BeatSync a Aplicaciones; la primera vez abrilo desde *Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente*."
+            echo "Después, en Ableton: *Preferencias → Link, Tempo & MIDI → Control Surface: BeatSync*."
+            echo
+            echo "## Novedades"
+            echo
+            awk -v v="## $V" '$0==v{f=1;next} /^## /{f=0} f' src/CHANGELOG.md
+          } > notes.md
+          cat notes.md
       - uses: softprops/action-gh-release@v2
         with:
+          name: ${{ env.NOMBRE }}
+          body_path: notes.md
           files: |
             out/BeatSync-Windows.exe
             out/BeatSync-Mac-Apple-Silicon.dmg
             out/BeatSync-Mac-Intel.dmg
-          body: |
-            **Windows:** bajá `BeatSync-Windows.exe` y abrilo.
-            **Mac:** bajá el `.dmg` de tu Mac (Apple Silicon = M1/M2/M3/M4; si no, Intel), arrastrá BeatSync a Aplicaciones
-            y la primera vez abrilo desde Ajustes del Sistema > Privacidad y seguridad > "Abrir igualmente".
