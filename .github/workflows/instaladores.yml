@@ -2,7 +2,7 @@
 #   - Windows:            BeatSync-Setup-<versión>.exe
 #   - Mac Apple Silicon:  BeatSync-<versión>-mac-apple-silicon.dmg
 #   - Mac Intel:          BeatSync-<versión>-mac-intel.dmg
-# Se corre a mano desde la pestaña Actions ("Run workflow") o al subir una etiqueta v4.1.0, v4.2.0…
+# Corre con cada cambio en main (arma y prueba), a mano desde Actions, o al subir una etiqueta v4.1.0, v4.2.0…
 # Con etiqueta, además publica los tres archivos en Releases (un link para pasarle a tus amigos).
 name: Instaladores
 
@@ -10,6 +10,8 @@ on:
   workflow_dispatch:
   push:
     tags: ["v*"]
+    branches: [main]          # en main solo arma y prueba (quedan en Artifacts); con etiqueta, publica
+    paths-ignore: ["**.md", "docs/**"]
 
 permissions:
   contents: write
