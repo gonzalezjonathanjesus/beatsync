@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BeatSync</title>
+<style>
+  :root {
+    --base: #27251f;       /* grafito cálido, como un equipo de estudio */
+    --surface: #322f29;
+    --sunken: #1f1d18;
+    --line: #46423a;
+    --text: #ede6d8;
+    --muted: #9a9284;
+    --amber: #f0b03f;      /* LED: solo para el "1" y la acción principal */
+    --amber-dim: rgba(240, 176, 63, .16);
+    --ok: #86d3b8;
+    --warn: #e9a27a;
+    --num: "Bahnschrift", "DIN Alternate", "DIN 2014", "Barlow Semi Condensed", "Liberation Sans Narrow", "Arial Narrow", sans-serif;
+    --ui: "Segoe UI Variable Text", "Segoe UI", -apple-system, "SF Pro Text", "Inter", "Helvetica Neue", sans-serif;
+    --r: 10px;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--base); color: var(--text); font: 15px/1.5 var(--ui);
+    -webkit-font-smoothing: antialiased; user-select: none;
+  }
+  input, select, button { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+  .app { max-width: 620px; margin: 0 auto; padding: 22px 24px 40px; }
+
+  /* ---------- cabecera ---------- */
+  header { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+  .wordmark { font: 600 21px/1 var(--num); font-stretch: semi-condensed; letter-spacing: .01em; margin-right: auto; }
+  .wordmark b { color: var(--amber); font-weight: 600; }
+  .live { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+  .led { width: 8px; height: 8px; border-radius: 50%; background: #5b564c; box-shadow: inset 0 0 0 1px #00000040; }
+  .live.on .led { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .icon-btn { width: 34px; height: 34px; border-radius: 8px; border: 1px solid transparent; background: none; color: var(--muted);
+              display: grid; place-items: center; }
+  .icon-btn:hover { color: var(--text); border-color: var(--line); }
+  .notice { margin: -8px 0 18px; padding: 10px 14px; border-left: 2px solid var(--warn); color: var(--muted); font-size: 13.5px; background: var(--sunken); border-radius: 0 6px 6px 0; }
+  .notice b { color: var(--text); font-weight: 600; }
+
+  /* ---------- sesión y conexión ---------- */
+  .session { margin: -6px 0 18px; }
+  .session .head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+  .session .head span { font-size: 13px; color: var(--muted); margin-right: auto; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+  .chip { display: flex; align-items: center; gap: 7px; font-size: 13.5px; color: var(--muted); }
+  .chip i { width: 8px; height: 8px; border-radius: 50%; background: #4d483f; box-shadow: inset 0 1px 1px #00000080; }
+  .chip.ok { color: var(--text); }
+  .chip.ok i { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
+  .chip.miss { color: var(--warn); }
+  .chip.miss i { background: var(--warn); box-shadow: 0 0 6px var(--warn); }
+  .chip.other i { background: #c9bfa9; }
+  .missing { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 10px 12px; border-radius: 9px;
+             background: var(--sunken); font-size: 13.5px; color: var(--muted); }
+  .missing span { margin-right: auto; }
+  .missing .btn { white-space: nowrap; flex: none; }
+  .onboard { margin: -6px 0 18px; padding: 16px 18px; border-radius: 10px; background: var(--sunken);
+             box-shadow: inset 0 1px 0 #00000055, 0 1px 0 #ffffff0d; }
+  .onboard h2 { margin: 0 0 10px; font-size: 16px; font-weight: 600; }
+  .onboard ol { margin: 0; padding-left: 20px; color: var(--muted); font-size: 14px; }
+  .onboard li { margin: 4px 0; }
+  .onboard li b { color: var(--text); font-weight: 500; }
+  .onboard .foot { margin-top: 10px; font-size: 12.5px; color: #7a7368; }
+
+  /* ---------- entrada ---------- */
+  .intake { position: relative; border-radius: var(--r); background: var(--sunken);
+            box-shadow: inset 0 1px 0 #00000055, inset 0 0 0 1px #00000030, 0 1px 0 #ffffff0d; }
+  .slot { padding: 30px 22px 18px; text-align: center; cursor: pointer; }
+  .intake:not(.compact) .slot { min-height: 46vh; display: flex; flex-direction: column; justify-content: center; padding-top: 40px; }
+  .ghostgrid { display: block; width: 78%; max-width: 380px; height: 54px; margin: 0 auto 26px; opacity: .9; }
+  .intake.compact .ghostgrid, .intake.busy .ghostgrid { display: none; }
+  .tip { padding: 0 16px 14px; margin-top: -4px; font-size: 12.5px; color: #7a7368; }
+  .intake.compact .tip { display: none; }
+  kbd { font: 500 12px var(--ui); color: var(--muted); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; }
+  .slot h1 { margin: 0; font: 500 22px/1.25 var(--ui); letter-spacing: -.005em; }
+  .slot p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+  .linkrow { display: flex; gap: 8px; padding: 0 14px 14px; }
+  .linkrow input { flex: 1; min-width: 0; background: var(--base); border: 1px solid var(--line); border-radius: 8px;
+                   padding: 10px 12px; outline: none; user-select: text; }
+  .linkrow input::placeholder { color: #7a7368; }
+  .linkrow input:focus { border-color: var(--amber); }
+  .btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 9px 16px; font-weight: 500; }
+  .btn:hover { border-color: #5d584e; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .progress { position: absolute; left: 14px; right: 14px; bottom: 0; height: 2px; background: transparent; overflow: hidden; border-radius: 2px; }
+  .progress i { display: block; height: 100%; width: 0; background: var(--amber); transition: width .3s; }
+  .progress.indet i { width: 30%; animation: scan 1.2s ease-in-out infinite; }
+  @keyframes scan { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+  .intake.busy .slot { cursor: default; }
+  .intake.compact .slot { padding: 14px 18px 10px; display: flex; align-items: baseline; gap: 10px; text-align: left; }
+  .intake.compact .slot h1 { font-size: 15px; font-weight: 500; }
+  .intake.compact .slot p { margin: 0; font-size: 13px; }
+
+  .dropveil { position: fixed; inset: 10px; border: 2px solid var(--amber); border-radius: 14px; background: rgba(39,37,31,.86);
+              display: none; place-items: center; z-index: 30; font: 500 20px var(--ui); pointer-events: none; }
+  body.dragging .dropveil { display: grid; }
+
+  /* ---------- beat ---------- */
+  .beat { margin-top: 26px; display: none; }
+  .beat.show { display: block; animation: rise .35s ease-out; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .title { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+  .title h2 { margin: 0; font-size: 15px; font-weight: 500; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .textlink { background: none; border: 0; padding: 0; color: var(--muted); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #6b655a; white-space: nowrap; }
+  .textlink:hover { color: var(--text); }
+
+  .readouts { display: grid; grid-template-columns: auto 1fr; gap: 6px 36px; align-items: end; }
+  .readout label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 2px; }
+  .bpm { display: flex; align-items: flex-end; gap: 8px; }
+  .bpm input { width: 3.3ch; background: none; border: 0; border-bottom: 1px solid transparent; padding: 0; outline: none;
+               font: 600 64px/0.92 var(--num); font-stretch: semi-condensed; font-variant-numeric: tabular-nums; letter-spacing: -.02em; user-select: text; }
+  .bpm input:focus { border-bottom-color: var(--amber); }
+  .bpm .mult { display: flex; flex-direction: column; gap: 4px; padding-bottom: 4px; }
+  .mult button { border: 1px solid var(--line); background: none; color: var(--muted); border-radius: 6px; font: 600 12px/1 var(--num);
+                 width: 30px; height: 24px; }
+  .mult button:hover { color: var(--text); border-color: #5d584e; }
+  .key select { appearance: none; -webkit-appearance: none; background: none; border: 0; border-bottom: 1px solid transparent; padding: 0 22px 0 0;
+                font: 600 40px/1.1 var(--num); font-stretch: semi-condensed; outline: none; max-width: 100%; field-sizing: content; padding-right: 26px;
+                background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(-45deg, transparent 50%, var(--muted) 50%);
+                background-position: right 6px top 58%, right 0 top 58%; background-size: 6px 6px; background-repeat: no-repeat; }
+  .key select:focus { border-bottom-color: var(--amber); }
+  .key select option { background: var(--surface); font: 15px var(--ui); }
+  .keymeta { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .keymeta strong { color: var(--text); font-weight: 500; }
+
+  /* lane: la forma de onda sobre la grilla de Ableton (el elemento protagonista) */
+  .lane { margin-top: 26px; }
+  .lane canvas { display: block; width: 100%; height: 124px; border-radius: 8px; background: var(--sunken);
+                 box-shadow: inset 0 1px 0 #00000055, 0 1px 0 #ffffff0d; }
+  .nudge { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 14px; }
+  .nudge .step { width: 34px; height: 30px; border: 1px solid var(--line); background: none; color: var(--text); border-radius: 7px; }
+  .nudge .step:hover { border-color: var(--amber); }
+  .nudge span { color: var(--muted); }
+  .nudge span b { color: var(--text); font-weight: 500; }
+  .hint { font-size: 13px; color: var(--warn); margin-top: 6px; display: none; }
+
+  /* controles */
+  .group { margin-top: 26px; }
+  .group > label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  .seg { display: flex; padding: 3px; background: var(--sunken); border-radius: 9px; box-shadow: inset 0 1px 0 #00000055; }
+  .seg button { flex: 1; border: 0; background: none; color: var(--muted); padding: 8px 6px; border-radius: 7px; font-size: 14px; }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 0 #ffffff12, 0 1px 3px #00000040; }
+  .fx { border-radius: 9px; background: var(--sunken); box-shadow: inset 0 1px 0 #00000055, 0 1px 0 #ffffff0d; overflow: hidden; }
+  .fx button { display: grid; grid-template-columns: 18px 1fr auto; align-items: center; gap: 12px; width: 100%; text-align: left;
+               padding: 11px 14px; border: 0; border-top: 1px solid #ffffff08; background: none; color: var(--muted); }
+  .fx button:first-child { border-top: 0; }
+  .fx button:hover { background: #ffffff05; }
+  .fx button::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #4d483f; box-shadow: inset 0 1px 1px #00000080; justify-self: center; }
+  .fx button span { font-size: 14.5px; }
+  .fx button small { font: 500 15px/1 var(--num); font-stretch: semi-condensed; color: #6f685d; font-variant-numeric: tabular-nums; }
+  .fx button[aria-pressed="true"] { color: var(--text); }
+  .fx button[aria-pressed="true"]::before { background: var(--ok); box-shadow: 0 0 7px var(--ok); }
+  .fx button[aria-pressed="true"] small { color: var(--muted); }
+
+  .go { margin-top: 28px; width: 100%; border: 0; border-radius: 10px; padding: 15px; background: var(--amber); color: #231d10;
+        font-weight: 600; font-size: 16px; box-shadow: 0 1px 0 #ffffff40 inset, 0 6px 18px -8px #f0b03f99; }
+  .go:hover { filter: brightness(1.05); }
+  .go:disabled { filter: saturate(.3) brightness(.7); cursor: default; }
+
+  /* resultado */
+  .report { margin-top: 20px; display: none; }
+  .report.show { display: block; }
+  .report h3 { margin: 0 0 10px; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .report h3 .led { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .report.has-warn h3 .led { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+  .report ul { list-style: none; margin: 0; padding: 0; }
+  .report li { display: flex; gap: 10px; padding: 5px 0; font-size: 14px; border-top: 1px solid #ffffff0a; }
+  .report li::before { content: ""; flex: none; width: 6px; height: 6px; margin-top: 8px; border-radius: 50%; background: var(--ok); }
+  .report li.warn { color: var(--warn); }
+  .report li.warn::before { background: var(--warn); }
+  .report details { margin-top: 8px; color: var(--muted); font-size: 13px; }
+  .report summary { cursor: pointer; }
+  .report details li { font-size: 13px; color: var(--muted); }
+
+  /* hojas: carpeta y ajustes */
+  .scrim { position: fixed; inset: 0; background: #0d0c0a99; display: none; z-index: 20; }
+  .scrim.show { display: block; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; max-width: 620px; margin: 0 auto; background: var(--surface);
+           border-radius: 14px 14px 0 0; padding: 22px 24px 24px; z-index: 21; transform: translateY(105%); transition: transform .25s ease-out;
+           box-shadow: 0 -12px 40px #00000066; max-height: 88vh; overflow: auto; visibility: hidden; transition: transform .25s ease-out, visibility 0s .25s; }
+  .sheet.show { transform: none; visibility: visible; transition: transform .25s ease-out; }
+  .sheet h2 { margin: 0 0 4px; font-size: 18px; font-weight: 600; }
+  .sheet .sub { margin: 0 0 16px; color: var(--muted); font-size: 13.5px; overflow-wrap: anywhere; }
+  .folders { display: flex; flex-direction: column; gap: 6px; }
+  .folder { display: flex; flex-direction: column; text-align: left; padding: 10px 14px; border-radius: 9px; border: 1px solid var(--line); background: var(--base); }
+  .folder b { font-weight: 500; }
+  .folder small { color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
+  .folder[aria-pressed="true"] { border-color: var(--amber); box-shadow: inset 0 0 0 1px var(--amber); }
+  .folder.other { flex-direction: row; color: var(--muted); border-style: dashed; }
+  .check { display: flex; align-items: center; gap: 10px; margin-top: 16px; font-size: 14px; color: var(--muted); cursor: pointer; }
+  .check input { accent-color: var(--amber); width: 16px; height: 16px; }
+  .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+  .btn.primary { background: var(--amber); color: #231d10; border-color: var(--amber); font-weight: 600; }
+
+  .rows { display: flex; flex-direction: column; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid #ffffff0d; }
+  .row:first-child { border-top: 0; }
+  .row > div:first-child { display: flex; flex-direction: column; }
+  .row span { font-size: 14.5px; }
+  .row small { color: var(--muted); font-size: 12.5px; }
+  .row input[type=number] { width: 70px; background: var(--base); border: 1px solid var(--line); border-radius: 7px; padding: 6px 8px; text-align: right; font: 500 15px var(--num); user-select: text; }
+  .row select { background: var(--base); border: 1px solid var(--line); border-radius: 7px; padding: 6px 8px; }
+  .range { display: flex; gap: 6px; align-items: center; color: var(--muted); }
+  .switch { position: relative; width: 40px; height: 22px; flex: none; }
+  .switch input { opacity: 0; width: 100%; height: 100%; margin: 0; position: absolute; cursor: pointer; }
+  .switch i { position: absolute; inset: 0; border-radius: 22px; background: #4a463e; transition: background .15s; pointer-events: none; }
+  .switch i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--text); transition: transform .15s; }
+  .switch input:checked + i { background: var(--amber); }
+  .switch input:checked + i::after { transform: translateX(18px); background: #231d10; }
+  .switch input:focus-visible + i { outline: 2px solid var(--amber); outline-offset: 2px; }
+  .tools { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+  .out { margin-top: 12px; font-size: 12.5px; color: var(--muted); white-space: pre-wrap; max-height: 240px; overflow: auto; user-select: text;
+         background: var(--base); border-radius: 8px; padding: 10px 12px; display: none; }
+  .out.show { display: block; }
+
+  .toast { position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 20px); opacity: 0; transition: all .2s;
+           background: #3c382f; color: var(--text); padding: 10px 16px; border-radius: 9px; font-size: 14px; z-index: 40; max-width: 90vw;
+           box-shadow: 0 8px 24px #00000066; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast.err { border-left: 3px solid var(--warn); }
+
+  @media (max-width: 520px) {
+    .app { padding: 16px; }
+    .readouts { grid-template-columns: 1fr; gap: 14px; }
+    .bpm input { font-size: 56px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="dropveil">Soltá para cargar el beat</div>
+
+<div class="app">
+  <header>
+    <div class="wordmark">Beat<b>Sync</b></div>
+    <div class="live" id="live"><span class="led"></span><span id="liveText">Buscando Ableton…</span></div>
+    <button class="icon-btn" id="openSettings" aria-label="Ajustes" title="Ajustes">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+    </button>
+  </header>
+
+  <section class="onboard" id="onboard" hidden>
+    <h2 id="onboardTitle">Conectá BeatSync con Ableton</h2>
+    <ol id="onboardSteps">
+      <li>Abrí <b>Ableton Live 12</b>. Si ya estaba abierto, cerralo y abrilo de nuevo.</li>
+      <li>Andá a <b>Preferencias</b>, pestaña <b>Link, Tempo y MIDI</b>.</li>
+      <li>En <b>Control Surface</b> elegí <b>BeatSync</b>, con Input y Output en None.</li>
+    </ol>
+    <div class="foot" id="onboardFoot"></div>
+  </section>
+
+  <section class="session" id="session" hidden>
+    <div class="head"><span>Tu sesión en Ableton</span><button class="textlink" id="recheck">Revisar de nuevo</button></div>
+    <div class="chips" id="chips"></div>
+    <div class="missing" id="missing" hidden><span id="missingText"></span><button class="btn" id="setupBtn">Crear lo que falta</button></div>
+  </section>
+
+  <section class="intake" id="intake">
+    <div class="slot" id="slot" role="button" tabindex="0" aria-label="Elegir un beat">
+      <svg class="ghostgrid" viewBox="0 0 380 54" aria-hidden="true">
+        <g fill="#ede6d8" opacity=".09"><rect x="0" y="14" width="1" height="40"/><rect x="47" y="20" width="1" height="34"/><rect x="95" y="14" width="1" height="40"/><rect x="142" y="20" width="1" height="34"/><rect x="190" y="14" width="1" height="40"/><rect x="237" y="20" width="1" height="34"/><rect x="285" y="14" width="1" height="40"/><rect x="332" y="20" width="1" height="34"/><rect x="379" y="14" width="1" height="40"/></g>
+        <rect x="0" y="34" width="380" height="1" fill="#ede6d8" opacity=".18"/>
+        <g fill="#f0b03f"><rect x="95" y="8" width="2" height="46"/><path d="M95 8h7l-7 8z"/><rect x="285" y="8" width="2" height="46" opacity=".5"/><path d="M285 8h7l-7 8z" opacity=".5"/></g>
+      </svg>
+      <h1 id="slotTitle">Soltá un beat acá</h1>
+      <p id="slotSub">o pegá un link de YouTube</p>
+    </div>
+    <form class="linkrow" id="linkForm">
+      <input id="link" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://youtube.com/watch?v=…" aria-label="Link de YouTube">
+      <button class="btn" id="linkBtn" type="submit">Bajar</button>
+    </form>
+    <div class="tip">¿Copiaste un link? Pegalo con <kbd>Ctrl</kbd> <kbd>V</kbd> en cualquier parte de la ventana.</div>
+    <div class="progress" id="progress"><i></i></div>
+  </section>
+
+  <section class="beat" id="beat">
+    <div class="title"><h2 id="beatTitle"></h2><button class="textlink" id="openFolder">Abrir carpeta</button></div>
+
+    <div class="readouts">
+      <div class="readout">
+        <label for="bpm">Tempo</label>
+        <div class="bpm">
+          <input id="bpm" inputmode="decimal" aria-label="BPM">
+          <div class="mult"><button id="half" title="La mitad">½</button><button id="double" title="El doble">×2</button></div>
+        </div>
+      </div>
+      <div class="readout key">
+        <label for="key">Escala</label>
+        <select id="key" aria-label="Escala"></select>
+        <div class="keymeta" id="keyMeta"></div>
+      </div>
+    </div>
+
+    <div class="lane">
+      <canvas id="wave" aria-label="Forma de onda del comienzo del beat con la grilla de Ableton"></canvas>
+      <div class="nudge">
+        <button class="step" id="earlier" title="El 1 está un tiempo antes" aria-label="Mover el 1 un tiempo antes">◀</button>
+        <button class="step" id="later" title="El 1 está un tiempo después" aria-label="Mover el 1 un tiempo después">▶</button>
+        <span id="gridText"></span>
+      </div>
+      <div class="hint" id="gridHint">No estoy seguro de dónde está el 1. Si los marcadores no caen en el golpe fuerte, movelo con las flechas.</div>
+    </div>
+
+    <div class="group">
+      <label>Autotune a configurar</label>
+      <div class="seg" id="profiles"></div>
+    </div>
+
+    <div class="group">
+      <label>Qué preparar</label>
+      <div class="fx" id="fx">
+        <button data-k="beat" aria-pressed="true"><span>Beat en la grilla</span><small id="fxBeat">compás 2</small></button>
+        <button data-k="autotune" aria-pressed="true"><span>Autotune</span><small id="fxAt">tonalidad</small></button>
+        <button data-k="delay" aria-pressed="true"><span>Delay</span><small id="fxDelay"></small></button>
+        <button data-k="reverb" aria-pressed="true"><span>Reverb</span><small id="fxReverb"></small></button>
+        <button data-k="throw" aria-pressed="true"><span>Throw</span><small id="fxThrow"></small></button>
+      </div>
+    </div>
+
+    <button class="go" id="go">Preparar Ableton</button>
+
+    <section class="report" id="report">
+      <h3><span class="led"></span><span id="reportTitle"></span></h3>
+      <ul id="reportWarn"></ul>
+      <details id="reportDetails"><summary id="reportSummary"></summary><ul id="reportOk"></ul></details>
+    </section>
+  </section>
+</div>
+
+<div class="scrim" id="scrim"></div>
+
+<section class="sheet" id="folderSheet" role="dialog" aria-modal="true" aria-labelledby="folderTitle">
+  <h2 id="folderTitle">¿Dónde guardo el beat?</h2>
+  <p class="sub" id="folderUrl"></p>
+  <div class="folders" id="folders"></div>
+  <label class="check"><input type="checkbox" id="always"> Guardar siempre en esta carpeta sin preguntar</label>
+  <div class="actions"><button class="btn" id="folderCancel">Cancelar</button><button class="btn primary" id="folderOk">Bajar acá</button></div>
+</section>
+
+<section class="sheet" id="settingsSheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <h2 id="settingsTitle">Ajustes</h2>
+  <p class="sub">Se guardan al cambiarlos. <span id="appVersion"></span></p>
+  <div class="rows">
+    <div class="row"><div><span>Preparar Ableton apenas se analiza</span><small>Soltás el beat y no tenés que tocar nada más</small></div><label class="switch"><input type="checkbox" id="sSendOnDrop"><i></i></label></div>
+    <div class="row"><div><span>Preguntar dónde guardar los links</span><small>Si lo apagás, usa la última carpeta</small></div><label class="switch"><input type="checkbox" id="sAsk"><i></i></label></div>
+    <div class="row"><div><span>Compás donde cae el primer 1</span><small>1 alinea los compases del beat con los de Ableton; 2 deja un compás de pre-roll</small></div><input type="number" id="sStartBar" min="1" max="9"></div>
+    <div class="row"><div><span>Alinear la grilla con</span><small>Si los elementos del beat no caen todos juntos, cuál manda</small></div>
+      <select id="sAnchor"><option value="bass">El inicio del 808/kick</option><option value="drums">Hi-hats y percusión</option></select></div>
+    <div class="row"><div><span>Rango de BPM</span><small>Un beat a 70 se lee como 140 si está fuera del rango</small></div><div class="range"><input type="number" id="sBpmLo" min="40" max="200"> a <input type="number" id="sBpmHi" min="60" max="300"></div></div>
+    <div class="row"><div><span>Retune Speed de Auto-Tune Pro</span><small>0 robot, 10 a 25 natural, 40 o más suave</small></div><input type="number" id="sRetune" min="0" max="400"></div>
+    <div class="row"><div><span>Niveles de los sends</span><small>Con plantilla, conviene no tocarlos</small></div>
+      <select id="sSends"><option value="never">No tocar</option><option value="if_off">Solo si están apagados</option><option value="always">Siempre</option></select></div>
+    <div class="row"><div><span>Crear lo que falte al preparar un beat</span><small>Pista Beat, voz con autotune y envíos. Nunca duplica ni reemplaza tus plugins</small></div><label class="switch"><input type="checkbox" id="sCreate"><i></i></label></div>
+  </div>
+  <div class="tools">
+    <button class="btn" id="dump">Ver parámetros de los plugins</button>
+    <button class="btn" id="updYt">Actualizar el descargador</button>
+    <button class="btn" id="cleanOld" hidden></button>
+    <button class="btn" id="uninstallBtn" hidden>Desinstalar BeatSync</button>
+  </div>
+  <div class="out" id="out"></div>
+  <div class="actions"><button class="btn primary" id="settingsClose">Listo</button></div>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const NOTE_ES = {C:"Do","C#":"Do#",D:"Re","D#":"Re#",E:"Mi",F:"Fa","F#":"Fa#",G:"Sol","G#":"Sol#",A:"La","A#":"La#",B:"Si"};
+const S = { status: null, beat: null, bpm: null, key: null, downbeat: 0, profile: "antares_pro",
+            toggles: {beat:true, autotune:true, delay:true, reverb:true, throw:true}, settings: null,
+            handledJob: null, pendingUrl: null, folderChoice: null, autoSendFor: null };
+
+async function api(path, body) {
+  const opt = body === undefined ? {} : { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body) };
+  const r = await fetch(path, opt);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.error) throw new Error(j.error || r.statusText);
+  return j;
+}
+function toast(msg, err) {
+  const t = $("#toast"); t.textContent = msg; t.className = "toast show" + (err ? " err" : "");
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.className = "toast", err ? 6000 : 2600);
+}
+const esKey = k => { const [n, m] = k.split(" "); return `${NOTE_ES[n]} ${m === "minor" ? "menor" : "mayor"}`; };
+
+/* ---------- estado general ---------- */
+async function refreshStatus() {
+  try {
+    const s = await api("/api/status");
+    S.status = s;
+    const live = $("#live");
+    if (s.live) { live.classList.add("on"); $("#liveText").textContent = `Ableton ${s.live.live}`; }
+    else { live.classList.remove("on"); $("#liveText").textContent = "Ableton no conectado"; }
+    renderConnection(s);
+    if (!S.settings) applySettings(s.settings, s.mem);
+    $("#appVersion").textContent = s.app_version ? `BeatSync ${s.app_version}` : "";
+    $("#uninstallBtn").hidden = !s.can_uninstall;
+    if (!$("#key").options.length) $("#key").innerHTML = s.keys.map(k => `<option value="${k}">${esKey(k)}</option>`).join("");
+    if (!$("#profiles").children.length) renderProfiles(s.profiles, s.mem.autotune_profile);
+  } catch (e) { /* el servidor arranca en un instante */ }
+}
+function renderConnection(s) {
+  const ob = $("#onboard"), sc = s.script || {};
+  const stale = s.live && sc.bundled && s.live.version && s.live.version !== sc.bundled;
+  if (!s.live || stale) {
+    ob.hidden = false; $("#session").hidden = true;
+    if (stale) {
+      $("#onboardTitle").textContent = "Reiniciá Ableton";
+      $("#onboardSteps").innerHTML = sc.error
+        ? `<li>No pude actualizar el script de Ableton: ${sc.error}</li>`
+        : `<li>BeatSync actualizó su script en Ableton (de la versión ${s.live.version} a la ${sc.bundled}). Cerrá Ableton y abrilo de nuevo.</li>`;
+    } else {
+      $("#onboardTitle").textContent = "Conectá BeatSync con Ableton";
+      $("#onboardSteps").innerHTML = `<li>Abrí <b>Ableton Live 12</b>. Si ya estaba abierto, cerralo y abrilo de nuevo.</li>
+        <li>Andá a <b>Preferencias</b>, pestaña <b>Link, Tempo y MIDI</b>.</li>
+        <li>En <b>Control Surface</b> elegí <b>BeatSync</b>, con Input y Output en None.</li>`;
+    }
+    $("#onboardFoot").textContent = sc.error ? `No pude instalar el script en Ableton: ${sc.error}`
+      : sc.installed ? `El script de BeatSync ya está instalado en tu User Library de Ableton.`
+      : sc.ableton_found === false ? "No encontré la User Library de Ableton. ¿Está instalado Ableton Live?" : "";
+    return;
+  }
+  ob.hidden = true;
+  renderSession(s.session);
+}
+function renderSession(se) {
+  const box = $("#session");
+  if (!se || !se.ok) { box.hidden = true; return; }
+  box.hidden = false;
+  const r = se.returns || {}, items = [], missing = [];
+  items.push({ cls: se.beat_track ? "ok" : "miss", label: se.beat_track ? "Pista Beat" : "Pista Beat" });
+  if (!se.beat_track) missing.push("la pista Beat");
+  const n = (se.autotunes || []).length;
+  items.push({ cls: n ? "ok" : "miss", label: n ? `Voces con autotune (${n})` : "Voces con autotune" });
+  if (!n) {
+    const inst = Object.entries(se.plugins || {}).filter(([, v]) => v).map(([k]) => k);
+    missing.push(inst.length ? `una pista de voz con ${inst[0].replace("Antares ", "")}` : "una pista de voz (no encontré autotune instalado)");
+  }
+  for (const [k, label] of [["delay", "Delay"], ["reverb", "Reverb"], ["throw", "Throw"]]) {
+    const x = r[k]; if (!x) continue;
+    if (!x.exists) { items.push({ cls: "miss", label: `Envío ${label}` }); missing.push(`el envío ${label}`); }
+    else if (!x.native && x.devices.length) items.push({ cls: "other", label: `Envío ${label} (${x.devices[0]})`, title: "Tiene un plugin tuyo: BeatSync no lo modifica" });
+    else if (!x.native) { items.push({ cls: "miss", label: `Envío ${label} vacío` }); missing.push(`el ${label} en su envío`); }
+    else items.push({ cls: "ok", label: `Envío ${label}` });
+  }
+  $("#chips").innerHTML = items.map(i => `<span class="chip ${i.cls}" ${i.title ? `title="${i.title}"` : ""}><i></i>${i.label}</span>`).join("");
+  const m = $("#missing");
+  if (missing.length) {
+    m.hidden = false;
+    const list = missing.length > 1 ? missing.slice(0, -1).join(", ") + " y " + missing.at(-1) : missing[0];
+    $("#missingText").textContent = `Falta ${list}.`;
+  } else m.hidden = true;
+}
+$("#recheck").onclick = () => api("/api/session/check", {}).then(se => { S.status && (S.status.session = se); renderSession(se); toast("Sesión revisada"); }).catch(e => toast(e.message, true));
+$("#setupBtn").onclick = () => api("/api/session/setup", {}).then(() => pollJob()).catch(e => toast(e.message, true));
+
+function applySettings(st, mem) {
+  S.settings = st;
+  S.toggles = { ...st.toggles };
+  document.querySelectorAll("#fx button").forEach(b => b.setAttribute("aria-pressed", String(!!S.toggles[b.dataset.k])));
+  $("#sSendOnDrop").checked = st.send_on_drop; $("#sAsk").checked = mem.ask_folder_each_time;
+  $("#sStartBar").value = st.start_bar; $("#sBpmLo").value = st.bpm_range[0]; $("#sBpmHi").value = st.bpm_range[1];
+  $("#sRetune").value = st.retune_speed ?? "";
+  $("#sAnchor").value = st.grid_anchor || "bass"; $("#sSends").value = st.set_send_levels; $("#sCreate").checked = st.create_missing;
+}
+function renderProfiles(list, current) {
+  S.profile = current;
+  const items = [...list.map(p => ({ id: p.id, label: p.label.replace("Antares ", "").replace(" Real-Time", "") })), { id: "both", label: "Ambos" }];
+  $("#profiles").innerHTML = items.map(p => `<button data-id="${p.id}" aria-pressed="${p.id === current}">${p.label}</button>`).join("");
+  $("#profiles").onclick = e => {
+    const b = e.target.closest("button"); if (!b) return;
+    S.profile = b.dataset.id;
+    $("#profiles").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    api("/api/settings", { autotune_profile: S.profile });
+    if (S.beat) $("#fxAt").textContent = atLabel();
+  };
+}
+
+/* ---------- trabajos ---------- */
+function setBusy(stage, msg, progress) {
+  const intake = $("#intake"), p = $("#progress");
+  intake.classList.toggle("busy", !!stage);
+  $("#linkBtn").disabled = !!stage;
+  if (!stage) { p.className = "progress"; p.firstElementChild.style.width = "0"; return; }
+  $("#slotTitle").textContent = { download: "Bajando el beat", analyze: "Escuchando el beat", send: "Preparando Ableton", update: "Actualizando", setup: "Preparando tu sesión" }[stage] || "Trabajando";
+  $("#slotSub").textContent = msg || "";
+  if (progress == null) p.className = "progress indet";
+  else { p.className = "progress"; p.firstElementChild.style.width = Math.round(progress * 100) + "%"; }
+}
+async function pollJob() {
+  let j;
+  try { j = await api("/api/job"); } catch { return; }
+  if (!j.id) return;
+  if (!j.done) { setBusy(j.stage, j.message, j.progress); $("#go").disabled = j.kind === "send"; return; }
+  if (S.handledJob === j.id) return;
+  S.handledJob = j.id;
+  setBusy(null); $("#go").disabled = false;
+  if (j.error) { restoreSlot(); toast(j.error, true); return; }
+  if (j.kind === "analyze" || j.kind === "download") {
+    showBeat(j.result);
+    if (S.settings?.send_on_drop && S.status?.live) send();
+  } else if (j.kind === "send") { showReport(j.result); restoreSlot(); }
+  else if (j.kind === "update") { restoreSlot(); toast(`Descargador actualizado (${j.result.version})`); }
+  else if (j.kind === "setup") {
+    restoreSlot(); refreshStatus();
+    const w = (j.result.warnings || []).length;
+    toast(w ? `Sesión preparada, con ${w} ${w === 1 ? "aviso" : "avisos"}: ${j.result.warnings[0]}` : "Sesión lista para grabar", w > 0);
+  }
+}
+function restoreSlot() {
+  const has = !!S.beat;
+  $("#intake").classList.toggle("compact", has);
+  $("#slotTitle").textContent = has ? "Otro beat" : "Soltá un beat acá";
+  $("#slotSub").textContent = has ? "soltalo, elegilo o pegá un link" : "o pegá un link de YouTube";
+}
+
+/* ---------- entrada ---------- */
+async function submitSource(text) {
+  text = (text || "").trim(); if (!text) return;
+  try {
+    const r = await api("/api/source", { text });
+    if (r.need_folder) openFolderSheet(r);
+    else { $("#link").value = ""; pollJob(); }
+  } catch (e) { toast(e.message, true); }
+}
+$("#linkForm").onsubmit = e => { e.preventDefault(); submitSource($("#link").value); };
+$("#slot").onclick = async () => {
+  if ($("#intake").classList.contains("busy")) return;
+  try { const r = await api("/api/pick", { kind: "file" }); if (r.path) submitSource(r.path); } catch (e) { toast(e.message, true); }
+};
+$("#slot").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#slot").click(); } };
+document.addEventListener("paste", e => {
+  if (document.activeElement === $("#link")) return;
+  const t = (e.clipboardData.getData("text") || "").trim();
+  if (/^https?:\/\//i.test(t)) { $("#link").value = t; submitSource(t); }
+});
+
+let dragDepth = 0;
+document.addEventListener("dragenter", e => { e.preventDefault(); dragDepth++; document.body.classList.add("dragging"); });
+document.addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove("dragging"); } });
+document.addEventListener("dragover", e => e.preventDefault());
+document.addEventListener("drop", async e => {
+  e.preventDefault(); dragDepth = 0; document.body.classList.remove("dragging");
+  const files = e.dataTransfer.files;
+  if (files && files.length) {
+    if (window.pywebview) { setTimeout(pollJob, 300); return; }      // la ventana nativa ya tiene la ruta real
+    const f = files[0];
+    setBusy("analyze", "Copiando el archivo…", null);
+    try {
+      const r = await fetch("/api/upload?name=" + encodeURIComponent(f.name), { method: "POST", body: f });
+      const j = await r.json(); if (j.error) throw new Error(j.error);
+      pollJob();
+    } catch (err) { setBusy(null); toast(err.message, true); }
+    return;
+  }
+  const text = e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain");
+  if (text) { $("#link").value = text.split("\n")[0]; submitSource(text.split("\n")[0]); }
+});
+
+/* ---------- carpeta ---------- */
+function openFolderSheet(r) {
+  S.pendingUrl = r.url;
+  const list = r.recent.length ? r.recent : [r.default];
+  S.folderChoice = list[0];
+  $("#folderUrl").textContent = r.url;
+  const name = p => p.split(/[\\/]/).filter(Boolean).pop();
+  $("#folders").innerHTML = list.map((p, i) =>
+    `<button class="folder" data-p="${encodeURIComponent(p)}" aria-pressed="${i === 0}"><b>${name(p)}</b><small>${p}</small></button>`).join("")
+    + `<button class="folder other" data-other="1">Elegir otra carpeta…</button>`;
+  openSheet("#folderSheet");
+  setTimeout(() => $("#folderOk").focus(), 50);
+}
+$("#folders").onclick = async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.other) {
+    const r = await api("/api/pick", { kind: "folder", initial: S.folderChoice }).catch(err => (toast(err.message, true), {}));
+    if (!r.path) return;
+    S.folderChoice = r.path;
+    const name = r.path.split(/[\\/]/).filter(Boolean).pop();
+    b.insertAdjacentHTML("beforebegin", `<button class="folder" data-p="${encodeURIComponent(r.path)}"><b>${name}</b><small>${r.path}</small></button>`);
+    $("#folders").querySelectorAll(".folder:not(.other)").forEach(x => x.setAttribute("aria-pressed", String(decodeURIComponent(x.dataset.p) === r.path)));
+    return;
+  }
+  S.folderChoice = decodeURIComponent(b.dataset.p);
+  $("#folders").querySelectorAll(".folder:not(.other)").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+};
+$("#folderOk").onclick = async () => {
+  closeSheets();
+  try {
+    await api("/api/download", { url: S.pendingUrl, folder: S.folderChoice, always: $("#always").checked });
+    if ($("#always").checked) $("#sAsk").checked = false;
+    $("#link").value = ""; pollJob();
+  } catch (e) { toast(e.message, true); }
+};
+$("#folderCancel").onclick = closeSheets;
+
+/* ---------- beat ---------- */
+function showBeat(b) {
+  S.beat = b; S.bpm = b.bpm; S.key = b.key; S.downbeat = b.downbeat;
+  $("#beat").classList.remove("show"); void $("#beat").offsetWidth; $("#beat").classList.add("show");
+  $("#beatTitle").textContent = b.title; $("#beatTitle").title = b.path;
+  $("#bpm").value = fmt(b.bpm); $("#key").value = b.key;
+  $("#gridHint").style.display = b.grid_confidence < 0.25 ? "block" : "none";
+  $("#report").classList.remove("show");
+  restoreSlot(); updateKeyMeta(); updateFx(); drawWave();
+}
+const fmt = n => (Math.round(n * 100) / 100).toString();
+function updateKeyMeta() {
+  const b = S.beat; if (!b) return;
+  const same = $("#key").value === b.key;
+  $("#keyMeta").innerHTML = same ? `Camelot <strong>${b.camelot}</strong>, relativa ${esKey(b.relative)}` : `Detectada: ${esKey(b.key)}`;
+}
+async function updateFx() {
+  const bpm = parseFloat($("#bpm").value); if (!(bpm > 20)) return;
+  S.bpm = bpm;
+  const fx = await api("/api/fx?bpm=" + bpm).catch(() => null); if (!fx) return;
+  const ms = v => v >= 1000 ? (v / 1000).toFixed(2) + " s" : Math.round(v) + " ms";
+  const d = fx.delay, r = fx.reverb, t = fx.throw;
+  $("#fxDelay").textContent = d.division_l === d.division_r ? d.division_l : `${d.division_l} y ${d.division_r}`;
+  $("#fxReverb").textContent = `pre ${ms(r.predelay_ms)}, cola ${ms(r.decay_ms)}`;
+  $("#fxThrow").textContent = t ? `${t.division_l} (${ms(t.time_l_ms)})` : "";
+  $("#fxBeat").textContent = (S.settings?.start_bar ?? 1) <= 1 ? "desde el compás 1" : `1 en el compás ${S.settings.start_bar}`;
+  $("#fxAt").textContent = atLabel();
+  drawWave();
+}
+$("#bpm").addEventListener("change", updateFx);
+$("#bpm").addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); });
+$("#half").onclick = () => { $("#bpm").value = fmt(parseFloat($("#bpm").value) / 2); updateFx(); };
+$("#double").onclick = () => { $("#bpm").value = fmt(parseFloat($("#bpm").value) * 2); updateFx(); };
+$("#key").onchange = () => { updateKeyMeta(); $("#fxAt").textContent = atLabel(); };
+function atLabel() {
+  const name = { antares_pro: "Auto-Tune Pro", waves_tune_rt: "Waves Tune", both: "Los dos" }[S.profile] || "";
+  return `${name} en ${esKey($("#key").value)}`;
+}
+$("#earlier").onclick = () => { S.downbeat -= 60 / S.bpm; drawWave(); };
+$("#later").onclick = () => { S.downbeat += 60 / S.bpm; drawWave(); };
+$("#openFolder").onclick = () => S.beat && api("/api/open_folder", { path: S.beat.folder });
+$("#fx").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const on = b.getAttribute("aria-pressed") !== "true";
+  b.setAttribute("aria-pressed", String(on)); S.toggles[b.dataset.k] = on;
+};
+
+/* la lane: forma de onda + grilla de Ableton + marcadores del "1" */
+function alignPlan(firstSound, downbeat, bpm, cutIntro) {  // misma lógica que app/aligner.py
+  const beat = 60 / bpm, bar = beat * 4, six = beat / 4;
+  const k = Math.ceil((firstSound - six - downbeat) / bar);
+  const d0 = downbeat + k * bar;
+  const steps = Math.ceil((d0 - firstSound - 0.005) / six);
+  const start = d0 - steps * six;
+  let trim = start > 0.01 ? start : 0;
+  if (cutIntro) trim = Math.max(d0, 0);
+  const intro = (d0 - Math.max(firstSound, cutIntro ? 0 : trim)) / beat;
+  const cut = cutIntro ? Math.max(0, d0 - Math.max(firstSound, 0)) : 0;
+  return { trim, d0, bar, beat, intro, cut, clipStart: Math.max(trim, 0) };
+}
+function drawWave() {
+  const b = S.beat, cv = $("#wave"); if (!b) return;
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const align = S.settings?.align_to_grid !== false;
+  const startBar = S.settings?.start_bar ?? 1;
+  const P = alignPlan(b.first_sound || 0, S.downbeat, S.bpm, startBar <= 1);
+  const total = b.wave.length / b.wave_rate;
+  // ventana: un poco antes de donde arranca la copia, hasta dos compases después del primer 1
+  const v0 = Math.max(0, Math.min(P.trim, P.d0) - P.bar * 0.2);
+  const v1 = Math.min(total, P.d0 + P.bar * 2.25);
+  const top = 22, mid = top + (H - top) / 2, amp = (H - top) / 2 - 8;
+  const x = t => ((t - v0) / (v1 - v0)) * W;
+
+  // lo que se recorta (silencio antes de que arranque la copia)
+  if (align && P.trim > 0.02) {
+    const xr = Math.max(0, x(P.trim));
+    g.save(); g.beginPath(); g.rect(0, top, xr, H - top); g.clip();
+    g.strokeStyle = "rgba(237,230,216,0.06)"; g.lineWidth = 1;
+    for (let i = -H; i < xr + H; i += 7) { g.beginPath(); g.moveTo(i, H); g.lineTo(i + H, top); g.stroke(); }
+    g.restore();
+  }
+  // entrada antes del primer 1
+  if (!P.cut && P.intro >= 0.25) { g.fillStyle = "rgba(255,255,255,0.03)"; g.fillRect(x(P.clipStart), top, x(P.d0) - x(P.clipStart), H - top); }
+
+  // grilla: tiempos y compases
+  const i0 = Math.ceil((v0 - P.d0) / P.beat);
+  for (let i = i0; P.d0 + i * P.beat <= v1; i++) {
+    const t = P.d0 + i * P.beat, isBar = ((i % 4) + 4) % 4 === 0;
+    g.fillStyle = isBar ? "rgba(237,230,216,0.22)" : "rgba(237,230,216,0.07)";
+    g.fillRect(Math.round(x(t)), isBar ? top - 6 : top, 1, H - (isBar ? top - 6 : top));
+  }
+
+  // forma de onda
+  const n0 = Math.floor(v0 * b.wave_rate), n = Math.max(1, Math.floor((v1 - v0) * b.wave_rate));
+  const step = Math.max(1, Math.floor(n / (W / 2)));
+  for (let px = 0; px < W; px += 2) {
+    const i = n0 + Math.floor((px / W) * n);
+    let m = 0; for (let k = 0; k < step; k++) m = Math.max(m, b.wave[i + k] || 0);
+    const h = Math.max(1, m * amp);
+    const t = v0 + (px / W) * (v1 - v0);
+    g.fillStyle = align && t < P.trim ? "rgba(237,230,216,0.22)" : "rgba(237,230,216,0.55)";
+    g.fillRect(px, mid - h, 1.4, h * 2);
+  }
+
+  // los "1" en ámbar, con el número de compás de Ableton
+  g.font = `600 13px ${css("--num")}`; g.textBaseline = "top";
+  const k0 = 0;
+  for (let k = k0; P.d0 + k * P.bar <= v1; k++) {
+    const t = P.d0 + k * P.bar; if (t < v0) continue;
+    const X = Math.round(x(t)), main = k >= 0;
+    g.globalAlpha = main ? 1 : 0.5;
+    g.fillStyle = css("--amber");
+    g.fillRect(X, top - 6, 2, H - top + 6);
+    g.beginPath(); g.moveTo(X, top - 6); g.lineTo(X + 7, top - 6); g.lineTo(X, top + 2); g.fill();
+    g.fillText(String(startBar + k), X + 6, 3);
+    g.globalAlpha = 1;
+  }
+  if (align && P.trim > 0.15 && x(P.trim) > 70) {
+    g.fillStyle = css("--muted"); g.font = `12px ${css("--ui")}`; g.fillText("se recorta", 6, 4);
+  }
+
+  let txt = "";
+  const sec = v => String(Math.round(v * 100) / 100).replace(".", ",");
+  if (align && P.cut > 0.02) txt += `Le corto ${sec(P.trim)} s: el silencio y la entrada que suena antes del 1. `;
+  else if (align && P.trim > 0.02) txt += `Le saco <b>${sec(P.trim)} s</b> de silencio. `;
+  if (!P.cut && P.intro >= 0.25) { const n = +P.intro.toFixed(1); txt += `Tiene ${String(n).replace(".", ",")} ${n === 1 ? "tiempo" : "tiempos"} de entrada antes del 1. `; }
+  txt += startBar <= 1 ? `El beat arranca justo en el compás <b>1</b> y sus compases coinciden con los de Ableton.`
+                       : `El primer 1 cae justo en el compás <b>${startBar}</b>.`;
+  const untouched = Math.abs(S.downbeat - b.downbeat) < 0.001 && Math.abs(S.bpm - b.bpm) < 0.001;
+  if (untouched) {
+    txt += b.grid_anchor === "bass" ? " Alineado al inicio del 808." : " Alineado a los hi-hats y la percusión.";
+    const d = b.bass_vs_drums_ms;
+    if (b.grid_anchor === "bass" && d != null && Math.abs(d) >= 5)
+      txt += ` En este beat los hi-hats entran ${String(Math.abs(Math.round(d))).replace(".", ",")} ms ${d > 0 ? "antes" : "después"} que el 808: así está hecho.`;
+  }
+  $("#gridText").innerHTML = txt.charAt(0).toUpperCase() + txt.slice(1);
+}
+window.addEventListener("resize", drawWave);
+
+/* ---------- enviar ---------- */
+async function send() {
+  if (!S.beat) return;
+  const bpm = parseFloat($("#bpm").value);
+  if (!(bpm > 20)) { toast("Revisá el BPM.", true); return; }
+  $("#go").disabled = true;
+  try {
+    await api("/api/send", { bpm, key: $("#key").value, downbeat: S.downbeat, profile: S.profile, toggles: S.toggles });
+    pollJob();
+  } catch (e) { $("#go").disabled = false; toast(e.message, true); }
+}
+$("#go").onclick = send;
+function showReport(r) {
+  const warn = r.warnings || [], ok = r.done || [];
+  const rep = $("#report"); rep.classList.add("show"); rep.classList.toggle("has-warn", warn.length > 0);
+  $("#reportTitle").textContent = warn.length ? `Listo, con ${warn.length} ${warn.length === 1 ? "aviso" : "avisos"}` : "Listo para grabar";
+  $("#reportWarn").innerHTML = warn.map(w => `<li class="warn">${w}</li>`).join("");
+  $("#reportSummary").textContent = `${ok.length} ajustes aplicados`;
+  $("#reportOk").innerHTML = ok.map(w => `<li>${w}</li>`).join("");
+  $("#reportDetails").open = false;
+  rep.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+/* ---------- hojas ---------- */
+function openSheet(sel) { $("#scrim").classList.add("show"); $(sel).classList.add("show"); }
+function closeSheets() { $("#scrim").classList.remove("show"); document.querySelectorAll(".sheet").forEach(s => s.classList.remove("show")); }
+$("#scrim").onclick = closeSheets;
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheets(); });
+$("#openSettings").onclick = () => { openSheet("#settingsSheet"); scanOld(); };
+$("#settingsClose").onclick = closeSheets;
+const saveSetting = (obj) => api("/api/settings", obj).then(st => { S.settings = { ...S.settings, ...st }; updateFx(); }).catch(e => toast(e.message, true));
+$("#sSendOnDrop").onchange = e => saveSetting({ send_on_drop: e.target.checked });
+$("#sAsk").onchange = e => saveSetting({ ask_folder_each_time: e.target.checked });
+$("#sStartBar").onchange = e => saveSetting({ start_bar: +e.target.value });
+$("#sBpmLo").onchange = $("#sBpmHi").onchange = () => saveSetting({ bpm_range: [+$("#sBpmLo").value, +$("#sBpmHi").value] });
+$("#sRetune").onchange = e => saveSetting({ retune_speed: e.target.value });
+$("#sSends").onchange = e => saveSetting({ set_send_levels: e.target.value });
+$("#sCreate").onchange = e => saveSetting({ create_missing: e.target.checked });
+$("#sAnchor").onchange = async e => {
+  await saveSetting({ grid_anchor: e.target.value });
+  if (S.beat) { closeSheets(); submitSource(S.beat.path); }      // re-analiza el beat con el nuevo criterio
+};
+$("#dump").onclick = async () => {
+  const o = $("#out"); o.classList.add("show"); o.textContent = "Leyendo el set…";
+  try { const r = await api("/api/dump", {}); o.textContent = r.lines.join("\n") + `\n\nCompleto en ${r.file}`; }
+  catch (e) { o.textContent = e.message; }
+};
+function mb(b) { return b >= 1e9 ? (b / 1e9).toFixed(1).replace(".", ",") + " GB" : Math.round(b / 1e6) + " MB"; }
+function scanOld() {
+  api("/api/cleanup/scan", {}).then(r => {
+    const b = $("#cleanOld");
+    b.hidden = !r.count;
+    b.textContent = `Borrar ${r.count} ${r.count == 1 ? "copia vieja" : "copias viejas"} “(en grilla)” · ${mb(r.bytes)}`;
+  }).catch(() => {});
+}
+$("#cleanOld").onclick = () => {
+  if (!confirm("Van a la Papelera (se pueden restaurar). Si un proyecto viejo de Ableton usaba alguna, te la va a pedir al abrirlo. ¿Seguimos?")) return;
+  api("/api/cleanup/run", {}).then(r => {
+    let m = `Listo: ${r.moved} a la Papelera (${mb(r.bytes)} liberados).`;
+    if (r.locked.length) m += ` ${r.locked.length} siguen en uso en Ableton; cerrá el proyecto y probá de nuevo.`;
+    toast(m, r.locked.length > 0); scanOld();
+  }).catch(e => toast(e.message, true));
+};
+$("#uninstallBtn").onclick = () => {
+  if (!confirm("Se saca BeatSync y su script de Ableton. Tus beats y proyectos no se tocan. ¿Desinstalar?")) return;
+  const all = confirm("¿Borrar también tus ajustes y las conversiones de MP3? (Aceptar = sí, Cancelar = dejarlos)");
+  api("/api/uninstall", { remove_settings: all })
+    .then(() => { document.body.innerHTML = '<p style="padding:40px;text-align:center">BeatSync se desinstaló. Ya podés cerrar esta ventana.</p>'; })
+    .catch(e => toast(e.message, true));
+};
+$("#updYt").onclick = () => api("/api/update_ytdlp", {}).then(() => { closeSheets(); pollJob(); }).catch(e => toast(e.message, true));
+
+/* ---------- arranque ---------- */
+refreshStatus().then(() => {
+  const link = new URLSearchParams(location.search).get("link");
+  if (link) { $("#link").value = link; submitSource(link); }
+});
+setInterval(refreshStatus, 3000);
+setInterval(pollJob, 500);
+</script>
+</body>
+</html>

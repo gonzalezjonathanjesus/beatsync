@@ -1,0 +1,97 @@
+# Arma los instaladores de BeatSync en las máquinas de GitHub (no hace falta tener una Mac):
+#   - Windows:            BeatSync-Setup-<versión>.exe
+#   - Mac Apple Silicon:  BeatSync-<versión>-mac-apple-silicon.dmg
+#   - Mac Intel:          BeatSync-<versión>-mac-intel.dmg
+# Se corre a mano desde la pestaña Actions ("Run workflow") o al subir una etiqueta v4.1.0, v4.2.0…
+# Con etiqueta, además publica los tres archivos en Releases (un link para pasarle a tus amigos).
+name: Instaladores
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe") -and -not (Test-Path "$env:ProgramFiles\Inno Setup 7\ISCC.exe")) {
+            choco install innosetup -y --no-progress
+          }
+      - name: Compilar
+        shell: cmd
+        run: installer\crear_instalador.bat
+      - name: Probar que el programa arranca
+        shell: cmd
+        run: |
+          dist\BeatSync\BeatSync.exe --selftest
+          if errorlevel 1 (type "%APPDATA%\BeatSync\beatsync.log" & exit /b 1)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BeatSync-Windows
+          path: dist/BeatSync-Setup-*.exe
+          if-no-files-found: error
+
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15          # Apple Silicon (M1, M2, M3…)
+            name: BeatSync-Mac-Apple-Silicon
+          - runner: macos-15-intel    # Mac con procesador Intel
+            name: BeatSync-Mac-Intel
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compilar
+        run: bash installer/crear_instalador_mac.command
+      - name: Probar que el .app arranca
+        run: |
+          APP=dist-mac/BeatSync.app/Contents
+          "$APP/MacOS/BeatSync" --selftest
+          "$APP/Frameworks/bin/yt-dlp" --version
+          "$APP/Frameworks/bin/deno" --version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: dist-mac/*.dmg
+          if-no-files-found: error
+
+  publicar:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, mac]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Nombres fijos para los links de descarga del README
+        run: |
+          cp out/BeatSync-Setup-*.exe out/BeatSync-Windows.exe
+          cp out/*-mac-apple-silicon.dmg out/BeatSync-Mac-Apple-Silicon.dmg
+          cp out/*-mac-intel.dmg out/BeatSync-Mac-Intel.dmg
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            out/BeatSync-Windows.exe
+            out/BeatSync-Mac-Apple-Silicon.dmg
+            out/BeatSync-Mac-Intel.dmg
+          body: |
+            **Windows:** bajá `BeatSync-Windows.exe` y abrilo.
+            **Mac:** bajá el `.dmg` de tu Mac (Apple Silicon = M1/M2/M3/M4; si no, Intel), arrastrá BeatSync a Aplicaciones
+            y la primera vez abrilo desde Ajustes del Sistema > Privacidad y seguridad > "Abrir igualmente".

@@ -1,0 +1,21 @@
+BeatSync para Mac
+=================
+
+1. Arrastrá BeatSync a la carpeta Aplicaciones (la flecha de esta ventana).
+
+2. La primera vez, macOS lo va a frenar porque BeatSync no está firmado con una cuenta paga de
+   desarrollador de Apple. Es normal. Para abrirlo:
+     a. Abrí BeatSync desde Aplicaciones. Aparece un aviso: tocá "Listo" (o "Aceptar").
+     b. Abrí Ajustes del Sistema > Privacidad y seguridad.
+     c. Bajá hasta "Seguridad": vas a ver "Se bloqueó BeatSync…". Tocá "Abrir igualmente",
+        confirmá y poné tu contraseña.
+   Esto se hace una sola vez. Después abre normal.
+
+3. Cuando BeatSync te pida acceso a la carpeta Música, Descargas o Documentos, tocá "Permitir":
+   lo necesita para leer tus beats e instalar su script en Ableton.
+
+4. BeatSync instala solo su script en Ableton. Reiniciá Ableton y, la primera vez, elegí
+   BeatSync en Ajustes > Link, Tempo & MIDI > Control Surface (Input y Output: Ninguno).
+
+Para desinstalar: en BeatSync, Ajustes > "Desinstalar BeatSync". Saca el programa y su script de
+Ableton. Tus beats y proyectos no se tocan.

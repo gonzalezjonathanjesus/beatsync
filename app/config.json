@@ -1,0 +1,216 @@
+{
+  "_info": "Configuración de BeatSync. La app manda todo esto a Ableton en cada envío. Lo que elegís en la ventana (autotune, carpeta, etc.) se recuerda aparte.",
+  "ableton": {
+    "host": "127.0.0.1",
+    "port": 9876,
+    "timeout_s": 20
+  },
+  "analysis": {
+    "bpm_range": [
+      80,
+      160
+    ],
+    "_bpm_range_info": "El BPM detectado se lleva (x2 o /2) a este rango. 80–160: un trap/plugg a 77 se lee como 154 y un R&B a 81 queda en 81.",
+    "grid_anchor": "bass",
+    "_grid_anchor_info": "bass = la grilla se alinea con el inicio de los 808/kicks (lo que ves en la forma de onda). drums = con los hi-hats y la percusión. Si el beat no tiene 808/kicks con un inicio claro, usa la percusión."
+  },
+  "options": {
+    "send_on_drop": false,
+    "import_beat": true,
+    "beat_track": "Beat",
+    "beat_destination": "arrangement",
+    "align_to_grid": true,
+    "start_bar": 1,
+    "_start_bar_info": "Compás donde cae el primer '1' del beat. 1 = el beat arranca en 1.1.1 y sus compases coinciden con los de Ableton (si hay una entrada antes del 1, se corta). 2 = un compás de pre-roll.",
+    "replace_previous_beat": true,
+    "warp_beat": false,
+    "set_song_scale": true,
+    "enable_scale_mode": true,
+    "create_missing": true,
+    "_create_missing_info": "true = si falta la pista Beat, una pista de voz con autotune o algún envío (Delay, Reverb, Throw), BeatSync lo crea. Nunca duplica lo que ya existe ni reemplaza tus plugins.",
+    "vocal_track": "Vocal",
+    "autotune_tracks": [],
+    "_autotune_tracks_info": "Vacío = configura TODOS los autotunes del set. O filtrá por nombre de pista con comodines: [\"Lead*\", \"Dobles*\", \"Adlib*\"].",
+    "returns": {
+      "delay": [
+        "Delay",
+        "Dly"
+      ],
+      "reverb": [
+        "Reverb",
+        "Verb",
+        "Rev"
+      ],
+      "throw": [
+        "Throw"
+      ]
+    },
+    "return_names": {
+      "delay": "Delay",
+      "reverb": "Reverb",
+      "throw": "Throw"
+    },
+    "_returns_info": "Se busca el retorno cuyo nombre contenga alguna de estas palabras; si no, el primero que tenga el Delay/Reverb nativo.",
+    "sends_from": [],
+    "_sends_from_info": "Pistas/grupos cuyos sends se ajustan. Ej: [\"Cadena Vocal\"]. Vacío = las pistas con autotune.",
+    "set_send_levels": "never",
+    "_set_send_levels_info": "never (recomendado con plantilla: tus sends quedan como los dejaste) · if_off · always.",
+    "arm_track": "auto",
+    "_arm_track_info": "auto = arma la primera pista con autotune. O el nombre exacto de una pista. Vacío = no armar.",
+    "exclusive_arm": true
+  },
+  "autotune": {
+    "enabled": true,
+    "profile": "waves_tune_rt",
+    "_profile_info": "antares_pro, waves_tune_rt o both (se elige también en la ventana)."
+  },
+  "autotune_profiles": {
+    "antares_pro": {
+      "label": "Antares Auto-Tune Pro",
+      "plugin_search": [
+        "Auto-Tune Pro",
+        "AutoTune Pro",
+        "Auto-Tune Pro X",
+        "Auto-Tune Pro 11",
+        "AutoTune 2026",
+        "AutoTune",
+        "Auto-Tune"
+      ],
+      "params": {
+        "key_scale": [
+          "Key and Scale",
+          "Key & Scale",
+          "Key/Scale"
+        ],
+        "key": [
+          "Key"
+        ],
+        "scale": [
+          "Scale"
+        ],
+        "retune_speed": [
+          "Retune Speed",
+          "Retune"
+        ],
+        "humanize": [
+          "Humanize"
+        ],
+        "flex_tune": [
+          "Flex Tune",
+          "Flex-Tune"
+        ],
+        "natural_vibrato": [
+          "Natural Vibrato"
+        ]
+      },
+      "scale_values": {
+        "major": [
+          "Major"
+        ],
+        "minor": [
+          "Minor"
+        ]
+      },
+      "values": {
+        "retune_speed": 10,
+        "humanize": 0,
+        "flex_tune": null,
+        "natural_vibrato": null
+      },
+      "use_relative_major": false,
+      "_params_info": "Según Antares, lo automatizable es Retune Speed, Humanize, Flex Tune, Detune, Bypass, Vocal Range y Key/Scale. En Ableton hay que agregarlos con 'Configure' (ver README)."
+    },
+    "waves_tune_rt": {
+      "label": "Waves Tune Real-Time",
+      "plugin_search": [
+        "Waves Tune Real-Time",
+        "WavesTune RT",
+        "Waves Tune RT",
+        "Waves Tune"
+      ],
+      "params": {
+        "key": [
+          "Scale Root"
+        ],
+        "scale": [
+          "Scale Type"
+        ],
+        "speed": [
+          "Speed"
+        ],
+        "note_transition": [
+          "Note Transition"
+        ],
+        "correction_on": [
+          "Correction On/Off"
+        ],
+        "correction": [
+          "Correction"
+        ],
+        "vibrato_on": [
+          "Vibrato On/Off"
+        ],
+        "tolerance_cents": [
+          "Tolerance Cents"
+        ]
+      },
+      "scale_values": {
+        "major": [
+          "Major",
+          "Maj"
+        ],
+        "minor": [
+          "Minor",
+          "Natural Minor",
+          "Min"
+        ]
+      },
+      "values": {
+        "correction_on": [
+          "On",
+          "1"
+        ],
+        "speed": null,
+        "note_transition": null,
+        "correction": null,
+        "vibrato_on": null,
+        "tolerance_cents": null
+      },
+      "_values_info": "Parámetros reales de Waves Tune Real-Time. correction_on se fuerza en On. Completá speed/note_transition con el valor que muestra el plugin.",
+      "use_relative_major": false
+    }
+  },
+  "delay": {
+    "enabled": true,
+    "division_l": "1/4",
+    "division_r": "1/8D",
+    "feedback": 30,
+    "ping_pong": false,
+    "filter_on": true,
+    "filter_freq": 1500,
+    "filter_width": 6,
+    "send_db": -14,
+    "_info": "Va en su propio retorno al 100% wet. Divisiones: 1/1 1/2 1/2D 1/4 1/4D 1/4T 1/8 1/8D 1/8T 1/16 1/16T (los tresillos se ponen en ms)."
+  },
+  "reverb": {
+    "enabled": true,
+    "predelay_division": "1/64",
+    "decay_target_ms": 1500,
+    "decay_division": null,
+    "size": null,
+    "send_db": -12,
+    "_info": "Va en su propio retorno al 100% wet. Decay + pre-delay = la figura (1/4, 1/2, 1/2D, compás, 2 compases) más cercana a decay_target_ms."
+  },
+  "throw": {
+    "enabled": true,
+    "division_l": "1/4D",
+    "division_r": "1/4D",
+    "feedback": 55,
+    "ping_pong": false,
+    "filter_on": true,
+    "filter_freq": 1800,
+    "filter_width": 4,
+    "send_db": -60,
+    "_info": "Retorno 'Throw': delay largo que se automatiza al final de las frases. Por defecto 1/4 con puntillo y 55 % de feedback."
+  }
+}

@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.build-venv/
+.build-venv-mac/
+bin/
+bin-mac/
+build/
+build-mac/
+dist/
+dist-mac/
