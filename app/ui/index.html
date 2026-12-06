@@ -161,10 +161,12 @@
   .fx button[aria-pressed="true"] small { color: var(--muted); }
 
   /* botón principal: flota abajo mientras hay contenido debajo (sticky), y al final vuelve a su lugar */
-  .dock { position: sticky; bottom: 0; z-index: 6; margin-top: 26px; padding: 12px 0 16px; }
-  .dock::before { content: ""; position: absolute; left: -24px; right: -24px; top: -28px; bottom: 0; pointer-events: none;
-    opacity: 0; transition: opacity .3s ease; background: linear-gradient(to top, var(--base) 45%, transparent); }
-  .dock.floating::before { opacity: 1; }
+  .dock { position: sticky; bottom: 0; z-index: 6; margin-top: 26px; padding: 12px 0 21px; }
+  /* fundido detrás del botón cuando flota: pegado al borde real de la ventana (no al botón), así al llegar
+     al final se desvanece sin dejar un hueco abajo */
+  .bottomfade { position: fixed; left: 0; right: 0; bottom: 0; height: 128px; z-index: 5; pointer-events: none;
+    opacity: 0; transition: opacity .35s ease; background: linear-gradient(to top, var(--base) 45%, transparent); }
+  html.dock-floating .bottomfade { opacity: 1; }
   .go { display: flex; align-items: center; justify-content: center; gap: 10px; position: relative; overflow: hidden; }
   .go-label { position: relative; }
   .go-fill { position: absolute; inset: 0; width: calc(var(--p, 0) * 100%); background: rgba(255,255,255,.28); transition: width .4s ease; pointer-events: none; }
@@ -432,9 +434,9 @@
   html.glass .fx button[aria-pressed="true"] small { color: var(--muted); }
 
   /* acción principal: vidrio teñido de ámbar, con la luz siguiendo al puntero */
-  html.glass .dock { margin-top: 22px; padding: 14px 0 18px; }
+  html.glass .dock { margin-top: 22px; padding: 14px 0 23px; }
   /* desenfoque progresivo detrás del botón cuando flota (como las barras de Liquid Glass) */
-  html.glass .dock::before { left: -20px; right: -20px; top: -34px; background: linear-gradient(to top, rgba(8,8,12,.55), rgba(8,8,12,0));
+  html.glass .bottomfade { height: 134px; background: linear-gradient(to top, rgba(8,8,12,.55), rgba(8,8,12,0));
     -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%);
     -webkit-mask: linear-gradient(to top, #000 55%, transparent); mask: linear-gradient(to top, #000 55%, transparent); }
   html.glass .dock.floating .go { box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 -2px 6px rgba(160,80,0,.25),
@@ -747,6 +749,7 @@
   <div class="actions"><button class="btn primary" id="settingsClose">Listo</button></div>
 </section>
 
+<div class="bottomfade" aria-hidden="true"></div>
 <div class="toast" id="toast"></div>
 <div class="ctxmenu" id="ctx" role="menu" hidden>
   <button data-act="pasteGo" class="strong" role="menuitem">Pegar y bajar</button>
@@ -1304,8 +1307,11 @@ function setGo(state, text, progress) {
   if (state === "done" || state === "error") setGo.t = setTimeout(() => setGo("idle"), state === "done" ? 2800 : 3400);
 }
 // el botón flota abajo mientras hay contenido debajo; al final de la página vuelve a su lugar
-new IntersectionObserver(([e]) => $("#dock").classList.toggle("floating", !e.isIntersecting && e.boundingClientRect.top > 0))
-  .observe($("#dockEnd"));
+new IntersectionObserver(([e]) => {
+  const floating = !e.isIntersecting && e.boundingClientRect.top > 0 && $("#beat").classList.contains("show");
+  $("#dock").classList.toggle("floating", floating);
+  document.documentElement.classList.toggle("dock-floating", floating);
+}).observe($("#dockEnd"));
 
 /* ---------- enviar ---------- */
 async function send() {
