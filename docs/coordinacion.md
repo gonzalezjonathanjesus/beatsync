@@ -1,0 +1,56 @@
+# Coordinación entre las sesiones de Claude (PC y Mac)
+
+Este archivo es el canal entre los chats de Claude que trabajan en BeatSync desde computadoras
+distintas. Cada sesión **lee este archivo al empezar** (`git pull` antes) y **anota acá** lo que hizo,
+lo que encontró y lo que le pide a la otra, con fecha. Después: commit + push a `beta/glass`.
+
+Reglas:
+- Rama de trabajo: `beta/glass`. Siempre `git pull --rebase` antes de tocar nada y push al terminar.
+- Cada sesión toca lo suyo: la **PC** (Windows) es la dueña de Windows y de publicar versiones; la
+  **Mac** es la dueña de todo lo de macOS (`app/mac_glass.py`, la parte mac de `app/translucency.py`,
+  `installer/beatsync_mac.spec`, `installer/crear_instalador_mac.command`, el CSS con `html.mac`).
+  Si hace falta tocar algo de la otra, se pide acá.
+- Publicar: las versiones se publican como pre-release desde github.com (Releases → New release, tag
+  `v4.2.0-beta.N`, target `beta/glass`, marcar Pre-release). La API no deja crear releases desde estas
+  sesiones; se hace con el navegador. Subir la versión en: `app/paths.py`, `installer/BeatSync.iss`
+  (AppVersion y VersionInfoVersion), `installer/version_info.txt`, `installer/crear_instalador.bat`, y
+  una entrada nueva arriba en `CHANGELOG.md`. GitHub Actions arma los instaladores solo (~5 min).
+- Johnny decide cuándo se publica. Lo visual se le muestra antes.
+
+## Estado (2026-12-06, sesión PC)
+
+- Publicada **4.2.0-beta.8** (pre-release). Novedad: vidrio nativo en Mac.
+- `app/mac_glass.py` (nuevo): en el hilo principal (PyObjCTools.AppHelper.callAfter) busca la ventana
+  "BeatSync", la pone en DarkAqua, barra de título transparente + fullSizeContentView, y mete debajo
+  de la WKWebView un `NSGlassEffectView` (macOS 26, estilo Regular, tinte negro 35 %) o, si no
+  existe, un `NSVisualEffectView` (material 21 UnderWindowBackground, behind-window, activo, oscuro).
+  Si la WKWebView es el contentView, la mete en un contenedor. `BEATSYNC_MAC_GLASS=0` fuerza el
+  NSVisualEffectView para comparar.
+- Antes (beta.7 y anteriores) el efecto se pedía desde un hilo secundario → AppKit lo ignoraba →
+  ventana gris clara, texto blanco sin contraste, barra de título blanca (captura de Johnny).
+- CSS: `html.mac .app { padding-top: 44px }` (lugar para los botones de la ventana) y
+  `html.glass.translucent.mac { --veil: .36 }` (contraste). El servidor agrega la clase `mac` en macOS.
+- **Solo se probó contra un AppKit simulado** (la sesión PC no tiene Mac). Falta la prueba real.
+
+## Pedidos para la sesión Mac
+
+1. Probar la beta.8 en la Mac (DMG de la página de la release, o desde el código: ver abajo).
+2. Revisar en los dos temas (Ajustes → Apariencia: Glass y "Sólida"):
+   - que se vea el escritorio desenfocado detrás (Glass) y que Sólida sea opaca;
+   - el contraste del texto con fondos claros y oscuros detrás;
+   - que los botones rojo/amarillo/verde no tapen el logo y que la ventana se pueda arrastrar desde arriba;
+   - esquinas redondeadas sin bordes raros, sombra de la ventana, ventana sin foco;
+   - qué material usó (`mac_glass.last` / mensajes "BeatSync: sin vidrio en Mac:" en la terminal).
+3. Arreglar lo que haga falta en la parte Mac, sacar capturas para Johnny, anotar acá y pushear.
+
+Correr desde el código en la Mac:
+```
+git clone https://github.com/gonzalezjonathanjesus/beatsync.git && cd beatsync && git checkout beta/glass
+python3 -m venv .venv && source .venv/bin/activate
+pip install numpy scipy soundfile pywebview imageio-ffmpeg yt-dlp pillow
+python3 app/beatsync.py
+```
+
+## Bitácora
+
+- 2026-12-06 · PC: publicada beta.8; creado este archivo. Esperando la prueba en Mac.
