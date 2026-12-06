@@ -1,6 +1,6 @@
 ; Instalador de BeatSync (Inno Setup 6). Lo compila crear_instalador.bat.
 #define AppName "BeatSync"
-#define AppVersion "4.2.0-beta.5"
+#define AppVersion "4.2.0-beta.6"
 #define AppPublisher "The Surreal Records"
 #define AppExe "BeatSync.exe"
 
@@ -8,7 +8,7 @@
 AppId={{6F3B2C1E-8A4D-4E5B-9C7A-2D1F0B3E4A55}
 AppName={#AppName}
 AppVersion={#AppVersion}
-VersionInfoVersion=4.2.0.5
+VersionInfoVersion=4.2.0.6
 AppVerName={#AppName} {#AppVersion}
 AppPublisher={#AppPublisher}
 ; Instalación por usuario (como VS Code o Spotify): no pide permisos de administrador
