@@ -625,6 +625,9 @@
   html.glass.solid .sheet { background: linear-gradient(180deg, #232327, #19191c); }
   html.glass.solid .ctxmenu, html.glass.solid select::picker(select) { background: #232327; }
   html.glass.solid .go[data-state="idle"]:disabled { background: #2a2a30; }
+  /* fondo de color plano: sin las luces difuminadas del color de la tonalidad */
+  html.glass.solid, html.glass.solid body, html.glass.solid .ambient { background: #121214; }
+  html.glass.solid .bottomfade { background: linear-gradient(to top, rgba(18,18,20,.92), rgba(18,18,20,0)); }
 
   /* "Reducir transparencia" del sistema: vidrio más opaco */
   @media (prefers-reduced-transparency: reduce) {
