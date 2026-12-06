@@ -1,5 +1,11 @@
 # Cambios
 
+## 4.2.0-beta.8
+
+- Mac: vidrio nativo con las herramientas oficiales de Apple. En macOS 26 (Tahoe) usa Liquid Glass; en versiones anteriores, el desenfoque oscuro del sistema. Antes la ventana quedaba gris clara y con poco contraste.
+- Mac: la barra de título se integra al vidrio, con los botones de la ventana flotando arriba a la izquierda.
+- Mac: más contraste en Glass aunque atrás haya algo claro, y los atajos dicen ⌘ en vez de Ctrl.
+
 ## 4.2.0-beta.7
 
 - Glass: la luz de fondo queda siempre en el ámbar de BeatSync (ya no cambia de color con la tonalidad del beat).
