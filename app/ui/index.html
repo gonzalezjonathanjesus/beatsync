@@ -640,6 +640,21 @@
   html.mac .app { padding-top: 44px; }
   html.glass.translucent.mac { --veil: .36; }
 
+  /* Selector de escala donde no existe el select personalizable (WebKit: la app en Mac). El menú que se
+     abre es el nativo de macOS y WebKit lo dibuja con la letra del select: con 38 px quedaba enorme.
+     Se muestra la escala en una etiqueta y el select real queda encima, invisible y con letra normal. */
+  .keyface { display: none; }
+  html.nativeselect .keypick { position: relative; display: inline-flex; max-width: 100%; }
+  html.nativeselect .keyface { display: inline-block; font: 500 30px/1.15 var(--num); letter-spacing: -.02em; color: var(--text);
+    padding: 0 22px 2px 0; border-bottom: 1px solid transparent; white-space: nowrap;
+    background: linear-gradient(45deg, transparent 50%, var(--muted) 50%) right 6px top 55% / 6px 6px no-repeat,
+                linear-gradient(-45deg, transparent 50%, var(--muted) 50%) right 0 top 55% / 6px 6px no-repeat; }
+  html.nativeselect .keypick select, html.nativeselect.glass .keypick select {
+    position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;
+    font: 14px var(--ui); letter-spacing: 0; padding: 0; field-sizing: fixed; }
+  html.nativeselect .keypick:focus-within .keyface { border-bottom-color: var(--amber); }
+  html.nativeselect.glass.translucent .keyface { text-shadow: 0 1px 12px rgba(0,0,0,.35); }
+
   /* "Reducir transparencia" del sistema: vidrio más opaco */
   @media (prefers-reduced-transparency: reduce) {
     html.glass .onboard, html.glass .card, html.glass .toast { background: rgba(40,40,46,.94); }
@@ -709,7 +724,7 @@
       </div>
       <div class="readout key">
         <label for="key">Escala</label>
-        <select id="key" aria-label="Escala"></select>
+        <div class="keypick"><span class="keyface" id="keyFace" aria-hidden="true"></span><select id="key" aria-label="Escala"></select></div>
         <div class="keymeta" id="keyMeta"></div>
       </div>
     </div>
@@ -893,6 +908,8 @@ setInterval(syncFocus, 1000); syncFocus();
 /* ---------- menú del clic derecho en los campos de texto ---------- */
 const CTX = { el: null };
 const isMac = /Mac/.test(navigator.platform);
+// sin select personalizable (WebKit en Mac): el selector de escala usa el menú nativo (ver .keyface)
+if (!(window.CSS && CSS.supports("appearance", "base-select"))) document.documentElement.classList.add("nativeselect");
 if (isMac) {
   document.querySelectorAll("#ctx kbd").forEach(k => k.textContent = k.textContent.replace("Ctrl ", "⌘"));
   document.querySelectorAll(".tip kbd").forEach(k => { if (k.textContent === "Ctrl") k.textContent = "⌘"; });
@@ -1244,6 +1261,8 @@ function keyOptions(keys) {
 }
 function markDetected(k) { $("#key").querySelectorAll("option").forEach(o => o.classList.toggle("detected", o.value === k)); }
 function updateKeyMeta() {
+  const k = $("#key").value;
+  setText("#keyFace", k ? esKey(k) : "");
   const b = S.beat; if (!b) return;
   const same = $("#key").value === b.key;
   $("#keyMeta").innerHTML = same ? `Camelot <strong>${b.camelot}</strong>, relativa ${esKey(b.relative)}` : `Detectada: ${esKey(b.key)}`;
