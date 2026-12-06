@@ -33,7 +33,40 @@ BLEND_BEHIND_WINDOW = 0          # NSVisualEffectBlendingModeBehindWindow
 STATE_ACTIVE = 1                 # NSVisualEffectStateActive (también con la ventana sin foco)
 GLASS_REGULAR = 0                # NSGlassEffectViewStyleRegular (el "clear" deja casi sin contraste)
 
+NS_WINDOW_ABOVE = 1              # NSWindowAbove
+NS_VIEW_MIN_Y_MARGIN = 8         # NSViewMinYMargin: queda pegada arriba al cambiar el alto
+
 last = {"material": None, "error": None}
+_drag_cls = None
+
+
+def _drag_strip_class():
+    """Franja invisible sobre la página, a la altura de la barra de título: la página web se come los
+    clics, así que esta vista le pasa el arrastre (y el doble clic) a la ventana, como la barra de título."""
+    global _drag_cls
+    if _drag_cls is None:
+        import AppKit  # type: ignore
+
+        class BeatSyncDragStrip(AppKit.NSView):
+            def mouseDownCanMoveWindow(self):
+                return True
+
+            def acceptsFirstMouse_(self, event):
+                return True
+
+            def mouseDown_(self, event):
+                win = self.window()
+                if event.clickCount() == 2:      # lo que el usuario eligió en Escritorio y Dock
+                    action = AppKit.NSUserDefaults.standardUserDefaults().stringForKey_("AppleActionOnDoubleClick")
+                    if action == "Minimize":
+                        win.performMiniaturize_(None)
+                    elif action != "None":
+                        win.performZoom_(None)
+                    return
+                win.performWindowDragWithEvent_(event)
+
+        _drag_cls = BeatSyncDragStrip
+    return _drag_cls
 
 
 def _find_webview(view):
@@ -116,6 +149,13 @@ def _install(title: str) -> bool:
         last["material"] = "vibrancy"
     fx.setAutoresizingMask_(NS_VIEW_SIZABLE)
     content.addSubview_positioned_relativeTo_(fx, NS_WINDOW_BELOW, web)
+
+    # arrastrar la ventana desde arriba (la barra de título ahora está debajo de la página)
+    bar_h = max(TITLEBAR_H, win.frame().size.height - win.contentLayoutRect().size.height)
+    strip = _drag_strip_class().alloc().initWithFrame_(
+        AppKit.NSMakeRect(0, bounds.size.height - bar_h, bounds.size.width, bar_h))
+    strip.setAutoresizingMask_(2 | NS_VIEW_MIN_Y_MARGIN)      # ancho variable, pegada arriba
+    content.addSubview_positioned_relativeTo_(strip, NS_WINDOW_ABOVE, web)
     if os.environ.get("BEATSYNC_DEBUG_GLASS"):
         _dump(win)
     return True

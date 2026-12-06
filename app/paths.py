@@ -25,6 +25,8 @@ if FROZEN:
 else:
     RES_DIR = HERE
     BIN_DIR = os.path.join(os.path.dirname(HERE), "bin")
+    if sys.platform == "darwin" and os.path.isdir(os.path.join(os.path.dirname(HERE), "bin-mac")):
+        BIN_DIR = os.path.join(os.path.dirname(HERE), "bin-mac")   # desde el código en Mac: lo que baja crear_instalador_mac
     REMOTE_SCRIPT_SRC = os.path.join(os.path.dirname(HERE), "ableton_remote_script", "BeatSync")
 
 UI_DIR = os.path.join(RES_DIR, "ui")
