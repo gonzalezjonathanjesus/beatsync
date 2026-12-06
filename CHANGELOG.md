@@ -1,5 +1,9 @@
 # Cambios
 
+## 4.2.0-beta.7
+
+- Glass: la luz de fondo queda siempre en el ámbar de BeatSync (ya no cambia de color con la tonalidad del beat).
+
 ## 4.2.0-beta.6
 
 - Apariencia "Sólida (más liviana)" en lugar de la Clásica: el mismo diseño Glass (botones, interruptores, menús, barras de desplazamiento, botón flotante), con fondo de color plano y sin transparencias ni desenfoques, que es lo que más le cuesta a la placa de video.
