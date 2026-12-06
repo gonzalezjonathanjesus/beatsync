@@ -814,7 +814,8 @@ const esKey = k => { const [n, m] = k.split(" "); return `${NOTE_ES[n]} ${m === 
 
 /* ---------- apariencia (Glass / Sólida) ----------
    "classic" es el nombre guardado de Sólida: el mismo diseño Glass sin transparencias ni desenfoques. */
-window.winTranslucent = document.documentElement.classList.contains("translucent");   // la ventana abrió transparente
+window.winTranslucent = document.documentElement.classList.contains("translucent")   // la ventana abrió transparente
+  || document.documentElement.dataset.winTranslucent === "1";
 function setTheme(t, save) {
   const solid = t === "classic", root = document.documentElement;
   root.classList.add("glass");

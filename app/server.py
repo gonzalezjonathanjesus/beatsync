@@ -446,10 +446,11 @@ class Handler(BaseHTTPRequestHandler):
             if u.path in ("/", "/index.html"):
                 with open(os.path.join(UI_DIR, "index.html"), "rb") as f:
                     data = f.read()
+                win = getattr(b, "translucent", False)               # la ventana puede ser transparente
                 if st.load().get("ui_theme", "glass") == "classic":   # Sólida: el diseño Glass sin transparencias
-                    cls = b"glass solid"
+                    cls = b"glass solid" + (b'" data-win-translucent="1' if win else b"")
                 else:
-                    cls = b"glass translucent" if getattr(b, "translucent", False) else b"glass"
+                    cls = b"glass translucent" if win else b"glass"
                 data = data.replace(b'<html lang="es">', b'<html lang="es" class="' + cls + b'">', 1)
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")

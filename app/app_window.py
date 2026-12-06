@@ -25,7 +25,7 @@ def _window_color() -> str:
     """Color de la ventana mientras carga, igual al fondo del diseño elegido."""
     try:
         import state as st
-        return "#27251f" if st.load().get("ui_theme", "glass") == "classic" else "#0b0a0d"
+        return "#121214" if st.load().get("ui_theme", "glass") == "classic" else "#0b0a0d"
     except Exception:
         return "#0b0a0d"
 
@@ -173,9 +173,10 @@ def run(initial=None):
 
     if webview is not None:
         import translucency
-        glass = st.load().get("ui_theme", "glass") != "classic"
-        extra = {"background_color": _window_color(), **translucency.window_kwargs(glass)}
-        backend.translucent = bool(glass and translucency.mode())     # el HTML se sirve ya transparente
+        # la ventana abre siempre lista para ser transparente (aunque esté en Sólida), así cambiar a Glass
+        # se ve bien al instante; en Sólida la interfaz pinta su propio fondo opaco encima
+        extra = {"background_color": _window_color(), **translucency.window_kwargs(True)}
+        backend.translucent = bool(translucency.mode())                # el HTML se sirve ya transparente
         window = webview.create_window(TITLE, url, width=SIZE[0], height=SIZE[1], min_size=(460, 640), **extra)
         backend.native = window
 
