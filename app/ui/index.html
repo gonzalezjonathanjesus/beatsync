@@ -261,6 +261,10 @@
     --rim: inset 0 1px 0 rgba(255,255,255,.30), inset 0 -1px 0 rgba(255,255,255,.05), inset 0 0 0 1px rgba(255,255,255,.07);
     --lift: 0 24px 60px -28px rgba(0,0,0,.7), 0 2px 6px -2px rgba(0,0,0,.25);
     --spring: cubic-bezier(.32, 1.45, .5, 1);
+    /* Velo de la ventana translúcida. Valores de la beta.4 (para volver atrás): --veil .04, --veil-hue .16, --veil-hue2 .08 */
+    --veil: .11;
+    --veil-hue: .16;
+    --veil-hue2: .08;
     transition: --hue 1.6s ease;
   }
   html.glass body { background: #050507; font: 15px/1.5 var(--ui); letter-spacing: -.005em; }
@@ -520,9 +524,9 @@
   html.glass.translucent, html.glass.translucent body { background: transparent; }
   html.glass.translucent .ambient {
     background:
-      radial-gradient(90vmax 60vmax at 0% -10%, hsl(var(--hue) 85% 55% / .16), transparent 60%),
-      radial-gradient(70vmax 50vmax at 110% 110%, hsl(calc(var(--hue) - 26) 75% 45% / .08), transparent 60%),
-      rgba(10, 10, 14, .04); }
+      radial-gradient(90vmax 60vmax at 0% -10%, hsl(var(--hue) 85% 55% / var(--veil-hue)), transparent 60%),
+      radial-gradient(70vmax 50vmax at 110% 110%, hsl(calc(var(--hue) - 26) 75% 45% / var(--veil-hue2)), transparent 60%),
+      rgba(10, 10, 14, var(--veil)); }
   html.glass.translucent .slot h1, html.glass.translucent .bpm input, html.glass.translucent .key select,
   html.glass.translucent .wordmark { text-shadow: 0 1px 12px rgba(0,0,0,.35); }
   html.glass.translucent .ambient::after, html.glass.translucent .ambient canvas { display: none; }
@@ -1237,10 +1241,18 @@ $("#sAnchor").onchange = async e => {
   await saveSetting({ grid_anchor: e.target.value });
   if (S.beat) { closeSheets(); submitSource(S.beat.path); }      // re-analiza el beat con el nuevo criterio
 };
+$("#dump").setAttribute("aria-expanded", "false");
 $("#dump").onclick = async () => {
-  const o = $("#out"); o.classList.add("show"); o.textContent = "Leyendo el set…";
-  try { const r = await api("/api/dump", {}); o.textContent = r.lines.join("\n") + `\n\nCompleto en ${r.file}`; }
-  catch (e) { o.textContent = e.message; }
+  const o = $("#out"), btn = $("#dump");
+  if (o.classList.contains("show") && o.dataset.src === "dump") {   // segundo clic: se cierra
+    o.classList.remove("show"); o.dataset.src = "";
+    btn.textContent = "Ver parámetros de los plugins"; btn.setAttribute("aria-expanded", "false");
+    return;
+  }
+  o.dataset.src = "dump"; o.classList.add("show"); o.textContent = "Leyendo el set…";
+  btn.textContent = "Ocultar parámetros"; btn.setAttribute("aria-expanded", "true");
+  try { const r = await api("/api/dump", {}); if (o.dataset.src === "dump") o.textContent = r.lines.join("\n") + `\n\nCompleto en ${r.file}`; }
+  catch (e) { if (o.dataset.src === "dump") o.textContent = e.message; }
 };
 function mb(b) { return b >= 1e9 ? (b / 1e9).toFixed(1).replace(".", ",") + " GB" : Math.round(b / 1e6) + " MB"; }
 function scanOld() {
