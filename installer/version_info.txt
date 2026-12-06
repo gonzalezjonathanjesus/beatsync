@@ -1,15 +1,15 @@
 VSVersionInfo(
-  ffi=FixedFileInfo(filevers=(4, 2, 0, 8), prodvers=(4, 2, 0, 8), mask=0x3f, flags=0x0, OS=0x40004,
+  ffi=FixedFileInfo(filevers=(4, 2, 0, 9), prodvers=(4, 2, 0, 9), mask=0x3f, flags=0x0, OS=0x40004,
                     fileType=0x1, subtype=0x0, date=(0, 0)),
   kids=[
     StringFileInfo([StringTable('040A04B0', [
       StringStruct('CompanyName', 'The Surreal Records'),
       StringStruct('FileDescription', 'BeatSync para Ableton Live'),
-      StringStruct('FileVersion', '4.2.0.8'),
+      StringStruct('FileVersion', '4.2.0.9'),
       StringStruct('InternalName', 'BeatSync'),
       StringStruct('OriginalFilename', 'BeatSync.exe'),
       StringStruct('ProductName', 'BeatSync'),
-      StringStruct('ProductVersion', '4.2.0-beta.8')])]),
+      StringStruct('ProductVersion', '4.2.0-beta.9')])]),
     VarFileInfo([VarStruct('Translation', [0x040A, 1200])])
   ]
 )

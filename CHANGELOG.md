@@ -1,5 +1,13 @@
 # Cambios
 
+## 4.2.0-beta.9
+
+- Mac: la ventana ahora sí es translúcida (deja ver el escritorio desenfocado), con el vidrio del sistema. En la beta.8 el efecto no llegaba a aplicarse y la ventana quedaba oscura. Probado en macOS Tahoe 26.3.
+- Mac: la ventana se puede arrastrar desde arriba (y el doble clic hace lo que tengas configurado en macOS).
+- Mac: el menú de la escala se abre con letra de tamaño normal.
+- Al crear lo que falta en la sesión, elegís si la pista de voz va con Auto-Tune Pro o con Waves Tune (si tenés los dos instalados).
+- En Ajustes, al pie, dice qué vidrio usa la ventana en Mac (o por qué no pudo ponerlo).
+
 ## 4.2.0-beta.8
 
 - Mac: vidrio nativo con las herramientas oficiales de Apple. En macOS 26 (Tahoe) usa Liquid Glass; en versiones anteriores, el desenfoque oscuro del sistema. Antes la ventana quedaba gris clara y con poco contraste.
