@@ -629,6 +629,12 @@
   html.glass.solid, html.glass.solid body, html.glass.solid .ambient { background: #121214; }
   html.glass.solid .bottomfade { background: linear-gradient(to top, rgba(18,18,20,.92), rgba(18,18,20,0)); }
 
+  /* Mac: la barra de título es parte del vidrio; arriba a la izquierda van los botones de la
+     ventana. El vidrio del sistema ya es oscuro: el velo de la página va un poco más denso para que
+     el texto blanco se lea aunque atrás haya algo claro. */
+  html.mac .app { padding-top: 44px; }
+  html.glass.translucent.mac { --veil: .36; }
+
   /* "Reducir transparencia" del sistema: vidrio más opaco */
   @media (prefers-reduced-transparency: reduce) {
     html.glass .onboard, html.glass .card, html.glass .toast { background: rgba(40,40,46,.94); }
@@ -879,7 +885,10 @@ setInterval(syncFocus, 1000); syncFocus();
 /* ---------- menú del clic derecho en los campos de texto ---------- */
 const CTX = { el: null };
 const isMac = /Mac/.test(navigator.platform);
-if (isMac) document.querySelectorAll("#ctx kbd").forEach(k => k.textContent = k.textContent.replace("Ctrl ", "⌘"));
+if (isMac) {
+  document.querySelectorAll("#ctx kbd").forEach(k => k.textContent = k.textContent.replace("Ctrl ", "⌘"));
+  document.querySelectorAll(".tip kbd").forEach(k => { if (k.textContent === "Ctrl") k.textContent = "⌘"; });
+}
 function closeCtx() { $("#ctx").hidden = true; CTX.el = null; }
 document.addEventListener("contextmenu", e => {
   const el = e.target.closest("input:not([type=checkbox]):not([type=range]), textarea");

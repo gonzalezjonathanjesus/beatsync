@@ -451,6 +451,8 @@ class Handler(BaseHTTPRequestHandler):
                     cls = b"glass solid" + (b'" data-win-translucent="1' if win else b"")
                 else:
                     cls = b"glass translucent" if win else b"glass"
+                if sys.platform == "darwin" and win:   # barra de título integrada: lugar para los botones de la ventana
+                    cls = b"mac " + cls
                 data = data.replace(b'<html lang="es">', b'<html lang="es" class="' + cls + b'">', 1)
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")

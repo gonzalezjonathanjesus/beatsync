@@ -1,6 +1,6 @@
 """Ventana translúcida de verdad: se ve el escritorio (o Ableton) desenfocado detrás de BeatSync.
 
-- Mac: NSVisualEffectView de pywebview (transparent + vibrancy), forzado a modo oscuro.
+- Mac: mac_glass.py: Liquid Glass (NSGlassEffectView, macOS 26+) o NSVisualEffectView oscuro.
 - Windows 11 22H2 o más nuevo: el material Acrylic del sistema (DwmSetWindowAttribute
   DWMWA_SYSTEMBACKDROP_TYPE) con el marco extendido a toda la ventana; el formulario se pinta de
   negro (que el compositor toma como transparente) y WebView2 con fondo transparente.
@@ -61,7 +61,7 @@ def window_kwargs(theme_glass: bool) -> dict:
     """Argumentos extra para webview.create_window."""
     m = mode() if theme_glass else None
     if m == "mac":
-        return {"transparent": True, "vibrancy": True}
+        return {"transparent": True}      # el vidrio lo pone mac_glass (Liquid Glass o vibrancy oficial)
     if m == "windows":
         return {"background_color": "#000000"}
     return {}
@@ -81,15 +81,9 @@ def apply(window) -> bool:
     """Se llama cuando la ventana ya está visible. Devuelve True si quedó translúcida."""
     m = mode()
     try:
-        if m == "mac":   # la vibrancy ya la puso pywebview; acá solo se fuerza el modo oscuro del material
-            try:
-                from AppKit import NSAppearance, NSWindow  # type: ignore
-                nat = window.native
-                win = nat if isinstance(nat, NSWindow) else nat.window()
-                win.setAppearance_(NSAppearance.appearanceNamed_("NSAppearanceNameDarkAqua"))
-            except Exception as e:  # noqa: BLE001
-                print("BeatSync: no pude forzar el modo oscuro:", e)
-            return True
+        if m == "mac":
+            import mac_glass
+            return mac_glass.apply(window.title)
         if m == "windows":
             return _apply_windows(window)
     except Exception as e:  # noqa: BLE001

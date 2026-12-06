@@ -24,7 +24,7 @@ binaries = [(f, "imageio_ffmpeg/binaries") for f in glob.glob(
 # yt-dlp y deno NO van acá: el script de compilación los copia después en Contents/Frameworks/bin
 # (PyInstaller les reescribiría los encabezados y yt-dlp, que es un ejecutable empaquetado, se rompe).
 
-hidden = collect_submodules("webview") + collect_submodules("yt_dlp") + ["objc", "Foundation", "AppKit", "WebKit", "Quartz",
+hidden = collect_submodules("webview") + collect_submodules("yt_dlp") + ["objc", "Foundation", "AppKit", "WebKit", "Quartz", "PyObjCTools.AppHelper", "mac_glass", "translucency",
                                           "UniformTypeIdentifiers", "scipy.signal", "scipy.ndimage", "scipy.fft",
                                           "scipy.io.wavfile", "soundfile"]
 
