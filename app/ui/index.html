@@ -497,8 +497,30 @@
     html.glass .key select { background-image: none; padding-right: 2px; }
     html.glass .key select::picker-icon { width: 15px; height: 9px; margin-left: 12px; }
     html.glass .key select:focus-visible { outline: none; }
+    html.glass .key select, html.glass .key select:focus { border-bottom-color: transparent; }
+    html.glass .key select:focus-visible > button.keybtn { text-decoration: underline 2px var(--amber); text-underline-offset: 8px; }
     html.glass .row select { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; padding: 7px 14px 7px 14px; }
     html.glass .row select::picker(select) { position-area: block-end span-inline-start; }
+
+    /* selector de escala: panel con dos bloques de 12 notas en grilla, sin scroll */
+    html.glass .key select > button.keybtn { all: unset; display: inline-flex; align-items: baseline; cursor: pointer; }
+    html.glass .key selectedcontent .ksep, html.glass .key selectedcontent .kc { display: none; }
+    html.glass .key select::picker(select) { width: 344px; max-height: none; overflow: visible; padding: 12px 12px 10px;
+      border-radius: 24px; position-area: block-end span-inline-start; margin-top: 10px; }
+    html.glass .key optgroup { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 0; font: inherit; }
+    html.glass .key optgroup + optgroup { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.08); }
+    html.glass .key legend { grid-column: 1 / -1; padding: 0 6px 4px; font: 600 12.5px var(--ui); color: var(--muted); letter-spacing: 0; }
+    html.glass .key option { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+      min-height: 50px; padding: 6px 4px; border-radius: 14px; font: 500 15px/1.15 var(--ui); color: var(--text); background: rgba(255,255,255,.035);
+      transition: background .15s, box-shadow .15s, transform .25s var(--spring); }
+    html.glass .key option::checkmark, html.glass .key option .km, html.glass .key option .ksep { display: none; }
+    html.glass .key option .kc { font: 500 11px/1 var(--ui); color: var(--faint); font-variant-numeric: tabular-nums; }
+    html.glass .key option:hover, html.glass .key option:focus-visible { background: rgba(255,255,255,.1); }
+    html.glass .key option:active { transform: scale(.94); }
+    html.glass .key option:checked { color: var(--amber); font-weight: 600; background: var(--accent-soft); box-shadow: inset 0 0 0 1px rgba(255,184,74,.45); }
+    html.glass .key option:checked .kc { color: rgba(255,184,74,.75); }
+    html.glass .key option.detected::after { content: ""; position: absolute; top: 7px; right: 8px; width: 5px; height: 5px; border-radius: 50%;
+      background: var(--amber); box-shadow: 0 0 6px rgba(255,184,74,.8); }
   }
 
   /* menú del clic derecho (la ventana no trae el del navegador) */
@@ -858,7 +880,7 @@ async function refreshStatus() {
     if (!S.settings) { applySettings(s.settings, s.mem); setTheme(s.mem.ui_theme || "glass"); }
     $("#appVersion").textContent = s.app_version ? `BeatSync ${s.app_version}` : "";
     $("#uninstallBtn").hidden = !s.can_uninstall;
-    if (!$("#key").options.length) $("#key").innerHTML = s.keys.map(k => `<option value="${k}">${esKey(k)}</option>`).join("");
+    if (!$("#key").options.length) $("#key").innerHTML = keyOptions(s.keys);
     if (!$("#profiles").children.length) renderProfiles(s.profiles, s.mem.autotune_profile);
   } catch (e) { /* el servidor arranca en un instante */ }
 }
@@ -1065,9 +1087,25 @@ function showBeat(b) {
   $("#bpm").value = fmt(b.bpm); $("#key").value = b.key;
   $("#gridHint").style.display = b.grid_confidence < 0.25 ? "block" : "none";
   $("#report").classList.remove("show");
-  restoreSlot(); updateKeyMeta(); updateFx(); drawWave(); setHue(b.key); drawAmbient(); requestAnimationFrame(placeThumb);
+  restoreSlot(); markDetected(b.key); updateKeyMeta(); updateFx(); drawWave(); setHue(b.key); drawAmbient(); requestAnimationFrame(placeThumb);
 }
 const fmt = n => (Math.round(n * 100) / 100).toString();
+/* escalas: dos bloques (Menor / Mayor) con las 12 notas y su número Camelot.
+   El texto de cada opción también se lee bien en un menú nativo: "La menor · 8A" */
+function camelot(k) {
+  const [n, m] = k.split(" "); let pc = PC[n];
+  if (m === "minor") pc = (pc + 3) % 12;
+  return `${((pc * 7) % 12 + 7) % 12 + 1}${m === "minor" ? "A" : "B"}`;
+}
+function keyOptions(keys) {
+  return `<button type="button" class="keybtn"><selectedcontent></selectedcontent></button>` +
+    [["minor", "Menor"], ["major", "Mayor"]].map(([m, label]) =>
+    `<optgroup label="${label}"><legend>${label}</legend>` +
+    keys.filter(k => k.endsWith(m)).sort((a, b) => PC[a.split(" ")[0]] - PC[b.split(" ")[0]]).map(k =>
+      `<option value="${k}"><span class="kn">${NOTE_ES[k.split(" ")[0]]}</span><span class="km"> ${m === "minor" ? "menor" : "mayor"}</span>` +
+      `<span class="ksep"> · </span><small class="kc">${camelot(k)}</small></option>`).join("") + `</optgroup>`).join("");
+}
+function markDetected(k) { $("#key").querySelectorAll("option").forEach(o => o.classList.toggle("detected", o.value === k)); }
 function updateKeyMeta() {
   const b = S.beat; if (!b) return;
   const same = $("#key").value === b.key;
