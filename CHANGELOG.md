@@ -1,5 +1,16 @@
 # Cambios
 
+## 4.2.0-beta.5
+
+- Más rápido: el análisis de un beat tarda unas 3 veces menos (usa todos los núcleos), con los mismos resultados.
+- La ventana abre antes: lo pesado del análisis se carga en segundo plano.
+- Los MP3/M4A se pasan a FLAC mientras mirás el análisis, así "Preparar Ableton" no espera.
+- Menos trabajo con la app quieta: la interfaz ya no pide ni redibuja datos que no cambiaron.
+- Botón "Preparar Ableton" flotante abajo, con estados (preparando, listo, error) y un fundido detrás.
+- Selector de tonalidad en grilla (menores y mayores, con su número Camelot y la detectada marcada).
+- No vuelve a bajar un beat de YouTube que ya tenés: usa el archivo que está.
+- La ventana es un poco más oscura.
+
 ## 4.2.0-beta.4
 
 - Clic derecho en los campos de texto: menú propio con Pegar y bajar, Pegar, Cortar, Copiar y Seleccionar todo.
