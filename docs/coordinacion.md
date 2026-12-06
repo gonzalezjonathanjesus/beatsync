@@ -53,6 +53,8 @@ python3 app/beatsync.py
 
 ## Bitácora
 
+- 2026-12-06 · Mac: publicada **4.2.0-beta.9** (vidrio del sistema en Mac, arrastre de la ventana, menú de escala nativo en letra normal, elegir Auto-Tune Pro o Waves Tune al crear la pista de voz, yt-dlp de bin-mac desde el código).
+
 - 2026-12-06 · Mac (esta misma conversación, vinculada al MacBook Pro M5 con macOS Tahoe 26.3):
   - beta.8 no ponía el vidrio: el inicio de pywebview corre antes de que exista la ventana, y
     `AppKit.NSApp()` no es función en PyObjC 13. Arreglado (espera la ventana; `NSApplication.sharedApplication()`).
