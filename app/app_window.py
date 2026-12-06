@@ -21,6 +21,15 @@ TITLE = "BeatSync"
 SIZE = (560, 860)
 
 
+def _window_color() -> str:
+    """Color de la ventana mientras carga, igual al fondo del diseño elegido."""
+    try:
+        import state as st
+        return "#27251f" if st.load().get("ui_theme", "glass") == "classic" else "#0b0a0d"
+    except Exception:
+        return "#0b0a0d"
+
+
 def _browser_app_cmd(url):
     cands = []
     if sys.platform == "win32":
@@ -164,7 +173,7 @@ def run(initial=None):
 
     if webview is not None:
         window = webview.create_window(TITLE, url, width=SIZE[0], height=SIZE[1], min_size=(460, 640),
-                                       background_color="#27251f")
+                                       background_color=_window_color())
         backend.native = window
 
         def on_drop(e):

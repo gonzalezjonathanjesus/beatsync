@@ -1,5 +1,13 @@
 # Cambios
 
+## 4.2.0-beta.1
+
+- Diseño nuevo "Glass" (en prueba): paneles de vidrio translúcido al estilo de macOS e iOS.
+- La luz de fondo toma el color de la tonalidad del beat (cada número Camelot tiene el suyo) y la forma de onda del beat se ve desenfocada detrás del vidrio.
+- BPM grande al estilo de los widgets de Apple, interruptores y listas como en Ajustes de iOS, selector de autotune con pastilla deslizante.
+- Ajustes → Apariencia: Glass o Clásica (el diseño de siempre).
+- Respeta "Reducir transparencia" del sistema.
+
 ## 4.1.0
 
 - Instalador para Mac (`.dmg` para Apple Silicon e Intel) y desinstalación desde la app en Mac.

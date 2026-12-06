@@ -150,7 +150,8 @@ class Backend:
             "session": self.session,
             "live": self.live,
             "mem": {"recent_folders": mem["recent_folders"], "ask_folder_each_time": mem["ask_folder_each_time"],
-                    "autotune_profile": mem.get("autotune_profile", "antares_pro")},
+                    "autotune_profile": mem.get("autotune_profile", "antares_pro"),
+                    "ui_theme": mem.get("ui_theme", "glass")},
             "settings": self._settings_view(cfg, mem),
             "profiles": [{"id": k, "label": v["label"]} for k, v in cfg["autotune_profiles"].items()],
             "keys": ALL_KEYS,
@@ -199,6 +200,8 @@ class Backend:
                 cfg[k]["enabled"] = bool(t[k])
         if "ask_folder_each_time" in data:
             mem["ask_folder_each_time"] = bool(data["ask_folder_each_time"])
+        if data.get("ui_theme") in ("glass", "classic"):
+            mem["ui_theme"] = data["ui_theme"]
         if "autotune_profile" in data:
             mem["autotune_profile"] = data["autotune_profile"]
             cfg["autotune"]["profile"] = data["autotune_profile"] if data["autotune_profile"] != "both" else "both"
@@ -433,6 +436,8 @@ class Handler(BaseHTTPRequestHandler):
             if u.path in ("/", "/index.html"):
                 with open(os.path.join(UI_DIR, "index.html"), "rb") as f:
                     data = f.read()
+                if st.load().get("ui_theme", "glass") != "classic":   # sin parpadeo del diseño clásico al abrir
+                    data = data.replace(b'<html lang="es">', b'<html lang="es" class="glass">', 1)
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Cache-Control", "no-store")

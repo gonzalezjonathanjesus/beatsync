@@ -19,6 +19,7 @@
     --num: "Bahnschrift", "DIN Alternate", "DIN 2014", "Barlow Semi Condensed", "Liberation Sans Narrow", "Arial Narrow", sans-serif;
     --ui: "Segoe UI Variable Text", "Segoe UI", -apple-system, "SF Pro Text", "Inter", "Helvetica Neue", sans-serif;
     --r: 10px;
+    --wave-rgb: 237, 230, 216;
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -232,9 +233,207 @@
     .bpm input { font-size: 56px; }
   }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+  /* =====================================================================
+     Glass (beta): vidrio translúcido al estilo de macOS / iOS.
+     La luz que se ve detrás del vidrio sale del beat: el color viene de la
+     tonalidad (cada número Camelot tiene el suyo) y la forma de onda del beat,
+     enorme y desenfocada, se refracta a través de los paneles.
+     ===================================================================== */
+  @property --hue { syntax: "<number>"; inherits: true; initial-value: 38; }
+  html.glass {
+    --hue: 36;
+    --text: #f5f5f7;
+    --muted: rgba(235, 235, 245, .62);
+    --faint: rgba(235, 235, 245, .34);
+    --amber: #ffb84a;
+    --ok: #32d74b;
+    --warn: #ff9f7a;
+    --line: rgba(255, 255, 255, .12);
+    --wave-rgb: 255, 255, 255;
+    --num: "SF Pro Rounded", ui-rounded, "SF Pro Display", -apple-system, "Segoe UI Variable Display", "Segoe UI", sans-serif;
+    --ui: -apple-system, "SF Pro Text", BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "Inter", sans-serif;
+    --glass: linear-gradient(180deg, rgba(255,255,255,.11), rgba(255,255,255,.045));
+    --glass-strong: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.07));
+    --blur: blur(30px) saturate(175%);
+    --rim: inset 0 1px 0 rgba(255,255,255,.30), inset 0 -1px 0 rgba(255,255,255,.05), inset 0 0 0 1px rgba(255,255,255,.07);
+    --lift: 0 24px 60px -28px rgba(0,0,0,.7), 0 2px 6px -2px rgba(0,0,0,.25);
+    --spring: cubic-bezier(.32, 1.45, .5, 1);
+    transition: --hue 1.6s ease;
+  }
+  html.glass body { background: #050507; font: 15px/1.5 var(--ui); letter-spacing: -.005em; }
+  html.glass :focus-visible { outline: 2px solid rgba(255,255,255,.75); outline-offset: 3px; }
+
+  /* fondo: luz ambiente + eco del beat */
+  .ambient { display: none; }
+  html.glass .ambient { display: block; position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+    background:
+      radial-gradient(60vmax 50vmax at 10% -10%, hsl(var(--hue) 82% 50% / .5), transparent 62%),
+      radial-gradient(55vmax 45vmax at 108% 36%, hsl(calc(var(--hue) + 24) 72% 42% / .36), transparent 60%),
+      radial-gradient(70vmax 50vmax at 28% 112%, hsl(calc(var(--hue) - 26) 70% 36% / .34), transparent 62%),
+      linear-gradient(170deg, hsl(var(--hue) 28% 9%), #060609 75%); }
+  html.glass .ambient::after { content: ""; position: absolute; inset: 0; opacity: .5; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.35'/%3E%3C/svg%3E"); }
+  html.glass .ambient canvas { position: absolute; left: -10%; top: 30%; width: 120%; height: 46%; filter: blur(50px) saturate(115%);
+    opacity: 0; transition: opacity 1.2s ease; }
+  html.glass .ambient canvas.on { opacity: .5; }
+
+  /* receta del vidrio */
+  html.glass .glass-panel, html.glass .onboard, html.glass .session, html.glass .intake, html.glass .card,
+  html.glass .fx, html.glass .report.show, html.glass .sheet, html.glass .toast, html.glass header {
+    background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+    box-shadow: var(--rim), var(--lift); border: 0; }
+
+  /* cabecera: barra flotante */
+  html.glass .app { padding-top: 16px; }
+  html.glass header { position: sticky; top: 12px; z-index: 10; padding: 7px 7px 7px 18px; border-radius: 999px; margin-bottom: 18px; }
+  html.glass .wordmark { font: 600 19px/1 var(--ui); letter-spacing: -.02em; }
+  html.glass .wordmark b { color: var(--text); font-weight: 600; opacity: .55; }
+  html.glass .live { font-size: 12.5px; }
+  html.glass .led { background: rgba(255,255,255,.25); box-shadow: none; }
+  html.glass .live.on .led { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+  html.glass .icon-btn { width: 36px; height: 36px; border-radius: 50%; color: var(--text); background: rgba(255,255,255,.08);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.22); }
+  html.glass .icon-btn:hover { background: rgba(255,255,255,.16); border-color: transparent; }
+
+  /* paneles de conexión y sesión */
+  html.glass .onboard, html.glass .session { border-radius: 24px; padding: 16px 18px; margin: 0 0 14px; }
+  html.glass .onboard .foot { color: var(--faint); }
+  html.glass .session .head span { color: var(--muted); }
+  html.glass .chip { padding: 5px 11px 5px 9px; border-radius: 999px; background: rgba(255,255,255,.07); font-size: 13px; color: var(--muted); }
+  html.glass .chips { gap: 6px; }
+  html.glass .chip i { width: 7px; height: 7px; background: rgba(255,255,255,.3); box-shadow: none; }
+  html.glass .chip.ok { color: var(--text); }
+  html.glass .chip.ok i { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  html.glass .chip.miss i { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+  html.glass .missing { background: rgba(0,0,0,.18); border-radius: 16px; }
+  html.glass .notice { background: rgba(0,0,0,.2); border-radius: 14px; border-left: 0; box-shadow: inset 3px 0 0 var(--warn); }
+
+  /* entrada */
+  html.glass .intake { border-radius: 30px; }
+  html.glass .intake::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 30%), rgba(255,255,255,.13), transparent 60%); transition: opacity .3s; }
+  html.glass .intake:hover::before { opacity: 1; }
+  html.glass .slot h1 { font: 600 24px/1.2 var(--ui); letter-spacing: -.022em; }
+  html.glass .intake.compact .slot h1 { font-size: 15px; }
+  html.glass .ghostgrid g[fill="#ede6d8"], html.glass .ghostgrid rect[fill="#ede6d8"] { fill: #fff; }
+  html.glass .tip { color: var(--faint); text-align: center; }
+  html.glass kbd { color: var(--muted); border: 0; border-radius: 6px; background: rgba(255,255,255,.1); box-shadow: inset 0 -1px 0 rgba(0,0,0,.3); padding: 1px 6px; }
+  html.glass .linkrow { padding: 0 16px 16px; }
+  html.glass .linkrow input, html.glass .row input[type=number], html.glass .row select {
+    background: rgba(0,0,0,.22); border: 0; border-radius: 999px; box-shadow: inset 0 1px 2px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.07); }
+  html.glass .linkrow input { padding: 11px 16px; }
+  html.glass .linkrow input:focus { box-shadow: inset 0 1px 2px rgba(0,0,0,.35), inset 0 0 0 1.5px rgba(255,255,255,.55); }
+  html.glass .linkrow input::placeholder { color: var(--faint); }
+  html.glass .btn { border: 0; border-radius: 999px; padding: 10px 18px; background: rgba(255,255,255,.12); color: var(--text);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.22); transition: background .2s, transform .25s var(--spring); }
+  html.glass .btn:hover { background: rgba(255,255,255,.2); }
+  html.glass .btn:active, html.glass .go:active, html.glass .seg button:active { transform: scale(.96); }
+  html.glass .btn.primary { background: rgba(255,255,255,.92); color: #111; border: 0; }
+  html.glass .progress { left: 26px; right: 26px; bottom: 6px; height: 3px; border-radius: 3px; background: rgba(255,255,255,.08); }
+  html.glass .progress i { background: #fff; border-radius: 3px; box-shadow: 0 0 10px rgba(255,255,255,.6); }
+  html.glass .dropveil { border: 0; border-radius: 34px; background: rgba(255,255,255,.08); -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.5), inset 0 1px 0 rgba(255,255,255,.5); font: 600 22px var(--ui); }
+
+  /* beat */
+  html.glass .beat { margin-top: 18px; }
+  html.glass .title { padding: 0 6px; }
+  html.glass .title h2 { color: var(--text); font-weight: 600; letter-spacing: -.01em; }
+  html.glass .textlink { color: var(--muted); text-decoration-color: var(--faint); }
+  html.glass .card { border-radius: 30px; padding: 20px 22px 18px; }
+  html.glass .readouts { gap: 6px 40px; }
+  html.glass .readout label, html.glass .group > label { color: var(--muted); font-size: 12.5px; font-weight: 500; letter-spacing: 0; }
+  html.glass .bpm input { font: 300 76px/0.9 var(--num); letter-spacing: -.045em; width: 3.4ch; }
+  html.glass .key select { font: 500 38px/1.1 var(--num); letter-spacing: -.03em;
+    background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(-45deg, transparent 50%, var(--muted) 50%); }
+  html.glass .key select option { background: #1c1c1e; }
+  html.glass .bpm input:focus, html.glass .key select:focus { border-bottom-color: rgba(255,255,255,.5); }
+  html.glass .mult button { border: 0; border-radius: 999px; width: 34px; height: 26px; background: rgba(255,255,255,.1); color: var(--text);
+    font: 600 12px/1 var(--ui); box-shadow: inset 0 1px 0 rgba(255,255,255,.18); }
+  html.glass .mult button:hover { background: rgba(255,255,255,.2); }
+  html.glass .keymeta strong { color: var(--amber); font-weight: 600; }
+  html.glass .lane { margin-top: 18px; }
+  html.glass .lane canvas { border-radius: 18px; background: rgba(0,0,0,.26); box-shadow: inset 0 1px 3px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.05); }
+  html.glass .nudge .step { border: 0; border-radius: 999px; width: 40px; height: 32px; background: rgba(255,255,255,.1); box-shadow: inset 0 1px 0 rgba(255,255,255,.18); }
+  html.glass .nudge .step:hover { background: rgba(255,255,255,.2); }
+  html.glass .nudge span { font-size: 13px; }
+
+  /* control segmentado con la pastilla que se desliza */
+  html.glass .group { margin-top: 20px; }
+  html.glass .group > label { padding-left: 6px; }
+  html.glass .seg { position: relative; padding: 4px; border-radius: 999px; background: rgba(0,0,0,.22);
+    box-shadow: inset 0 1px 2px rgba(0,0,0,.4), inset 0 0 0 1px rgba(255,255,255,.06); }
+  html.glass .seg .thumb { position: absolute; top: 4px; bottom: 4px; left: 0; width: 0; border-radius: 999px; background: var(--glass-strong);
+    box-shadow: var(--rim), 0 4px 14px -4px rgba(0,0,0,.5); transition: transform .45s var(--spring), width .45s var(--spring); pointer-events: none; }
+  html.glass .seg button { position: relative; z-index: 1; border-radius: 999px; font-weight: 500; transition: color .2s, transform .25s var(--spring); }
+  html.glass .seg button[aria-pressed="true"] { background: none; box-shadow: none; color: var(--text); }
+  html:not(.glass) .seg .thumb { display: none; }
+
+  /* lista de qué preparar: al estilo de una lista de Ajustes, con interruptores */
+  html.glass .fx { border-radius: 26px; }
+  html.glass .fx button { grid-template-columns: 1fr auto 44px; padding: 13px 16px 13px 20px; border-top: 1px solid rgba(255,255,255,.07); color: var(--muted); }
+  html.glass .fx button:hover { background: rgba(255,255,255,.04); }
+  html.glass .fx button::before { display: none; }
+  html.glass .fx button::after { content: ""; justify-self: end; width: 42px; height: 25px; border-radius: 999px; background: rgba(120,120,128,.36);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.06);
+    background-image: radial-gradient(circle 10.5px at 12.5px 50%, #fff 96%, transparent 100%); transition: background-color .3s, background-position .35s var(--spring); }
+  html.glass .fx button[aria-pressed="true"]::after { background-color: var(--ok); background-position: 17px 0; }
+  html.glass .fx button span { font-size: 15px; color: var(--text); }
+  html.glass .fx button[aria-pressed="false"] span { color: var(--muted); }
+  html.glass .fx button small { font: 500 13px/1 var(--ui); color: var(--faint); letter-spacing: 0; }
+  html.glass .fx button[aria-pressed="true"] small { color: var(--muted); }
+
+  /* acción principal: vidrio teñido de ámbar, con la luz siguiendo al puntero */
+  html.glass .go { position: relative; overflow: hidden; margin-top: 22px; border-radius: 999px; padding: 17px; font: 600 17px var(--ui); letter-spacing: -.01em;
+    color: #2a1a00; background: linear-gradient(180deg, #ffd27a, #ffab2e);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 -2px 6px rgba(160,80,0,.25), 0 14px 34px -12px rgba(255,170,40,.7);
+    transition: transform .3s var(--spring), filter .2s; }
+  html.glass .go::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: radial-gradient(160px circle at var(--mx, 50%) var(--my, 0%), rgba(255,255,255,.55), transparent 65%); mix-blend-mode: soft-light; }
+  html.glass .go:hover { filter: brightness(1.04); }
+  html.glass .go:disabled { filter: grayscale(.7) brightness(.6); }
+
+  /* resultado */
+  html.glass .report.show { border-radius: 24px; padding: 16px 18px; }
+  html.glass .report li { border-top-color: rgba(255,255,255,.07); }
+
+  /* hojas (carpeta y ajustes) */
+  html.glass .scrim { background: rgba(0,0,0,.35); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+  html.glass .sheet { left: 10px; right: 10px; bottom: 10px; border-radius: 34px; padding: 26px 24px 22px;
+    background: linear-gradient(180deg, rgba(44,44,48,.72), rgba(28,28,30,.78)); -webkit-backdrop-filter: blur(40px) saturate(180%); backdrop-filter: blur(40px) saturate(180%);
+    transition: transform .5s var(--spring), visibility 0s .5s; }
+  html.glass .sheet.show { transition: transform .5s var(--spring); }
+  html.glass .sheet::before { content: ""; position: absolute; top: 8px; left: 50%; width: 38px; height: 5px; margin-left: -19px; border-radius: 3px; background: rgba(255,255,255,.25); }
+  html.glass .sheet h2 { font-size: 22px; letter-spacing: -.02em; }
+  html.glass .rows { background: rgba(255,255,255,.05); border-radius: 20px; padding: 0 16px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.05); }
+  html.glass .row { border-top-color: rgba(255,255,255,.07); }
+  html.glass .row small { color: var(--faint); }
+  html.glass .row input[type=number] { font: 500 15px var(--ui); padding: 7px 12px; }
+  html.glass .row select { padding: 7px 12px; }
+  html.glass .switch { width: 51px; height: 31px; }
+  html.glass .switch i { border-radius: 999px; background: rgba(120,120,128,.36); }
+  html.glass .switch i::after { top: 2px; left: 2px; width: 27px; height: 27px; background: #fff; box-shadow: 0 3px 8px rgba(0,0,0,.25); transition: transform .35s var(--spring); }
+  html.glass .switch input:checked + i { background: var(--ok); }
+  html.glass .switch input:checked + i::after { transform: translateX(20px); background: #fff; }
+  html.glass .folder { border: 0; border-radius: 18px; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
+  html.glass .folder[aria-pressed="true"] { box-shadow: inset 0 0 0 2px rgba(255,255,255,.7); }
+  html.glass .folder.other { border: 0; }
+  html.glass .check input { accent-color: var(--ok); }
+  html.glass .out { background: rgba(0,0,0,.3); border-radius: 16px; }
+
+  html.glass .toast { border-radius: 999px; padding: 11px 20px; background: rgba(40,40,44,.6); }
+  html.glass .toast.err { border-left: 0; box-shadow: var(--rim), var(--lift), inset 0 0 0 1.5px var(--warn); }
+
+  /* "Reducir transparencia" del sistema: vidrio más opaco */
+  @media (prefers-reduced-transparency: reduce) {
+    html.glass .glass-panel, html.glass .onboard, html.glass .session, html.glass .intake, html.glass .card, html.glass .fx,
+    html.glass .report.show, html.glass header, html.glass .toast { background: rgba(40,40,46,.94); }
+    html.glass .sheet { background: #2c2c30; }
+  }
 </style>
 </head>
 <body>
+<div class="ambient" aria-hidden="true"><canvas id="ambientWave"></canvas></div>
 <div class="dropveil">Soltá para cargar el beat</div>
 
 <div class="app">
@@ -283,6 +482,7 @@
   <section class="beat" id="beat">
     <div class="title"><h2 id="beatTitle"></h2><button class="textlink" id="openFolder">Abrir carpeta</button></div>
 
+    <div class="card">
     <div class="readouts">
       <div class="readout">
         <label for="bpm">Tempo</label>
@@ -306,6 +506,7 @@
         <span id="gridText"></span>
       </div>
       <div class="hint" id="gridHint">No estoy seguro de dónde está el 1. Si los marcadores no caen en el golpe fuerte, movelo con las flechas.</div>
+    </div>
     </div>
 
     <div class="group">
@@ -348,6 +549,8 @@
   <h2 id="settingsTitle">Ajustes</h2>
   <p class="sub">Se guardan al cambiarlos. <span id="appVersion"></span></p>
   <div class="rows">
+    <div class="row"><div><span>Apariencia</span><small>Glass es el diseño nuevo, en prueba</small></div>
+      <select id="sTheme"><option value="glass">Glass</option><option value="classic">Clásica</option></select></div>
     <div class="row"><div><span>Preparar Ableton apenas se analiza</span><small>Soltás el beat y no tenés que tocar nada más</small></div><label class="switch"><input type="checkbox" id="sSendOnDrop"><i></i></label></div>
     <div class="row"><div><span>Preguntar dónde guardar los links</span><small>Si lo apagás, usa la última carpeta</small></div><label class="switch"><input type="checkbox" id="sAsk"><i></i></label></div>
     <div class="row"><div><span>Compás donde cae el primer 1</span><small>1 alinea los compases del beat con los de Ableton; 2 deja un compás de pre-roll</small></div><input type="number" id="sStartBar" min="1" max="9"></div>
@@ -391,6 +594,66 @@ function toast(msg, err) {
 }
 const esKey = k => { const [n, m] = k.split(" "); return `${NOTE_ES[n]} ${m === "minor" ? "menor" : "mayor"}`; };
 
+
+/* ---------- apariencia (Glass / Clásica) ---------- */
+function setTheme(t, save) {
+  document.documentElement.classList.toggle("glass", t !== "classic");
+  $("#sTheme").value = t === "classic" ? "classic" : "glass";
+  if (save) api("/api/settings", { ui_theme: t }).catch(() => {});
+  requestAnimationFrame(() => { placeThumb(); drawWave(); drawAmbient(); });
+}
+$("#sTheme").onchange = e => setTheme(e.target.value, true);
+
+// la luz de fondo toma el color de la tonalidad: cada número Camelot tiene su tono (relativas = mismo color)
+const PC = {C:0,"C#":1,D:2,"D#":3,E:4,F:5,"F#":6,G:7,"G#":8,A:9,"A#":10,B:11};
+function keyHue(k) {
+  if (!k) return 36;
+  const [n, m] = k.split(" "); let pc = PC[n]; if (pc === undefined) return 36;
+  if (m === "minor") pc = (pc + 3) % 12;              // relativa mayor
+  // círculo de quintas → rueda de colores curada (sin los verdes oliva que se ensucian); 8A/8B = ámbar
+  const PALETTE = [36, 20, 6, 345, 322, 298, 272, 248, 222, 200, 182, 164];
+  return PALETTE[(pc * 7) % 12];
+}
+function setHue(k) { document.documentElement.style.setProperty("--hue", keyHue(k)); }
+
+// eco del beat: la forma de onda completa, enorme y desenfocada detrás del vidrio
+function drawAmbient() {
+  const cv = $("#ambientWave"), b = S.beat;
+  if (!b || !document.documentElement.classList.contains("glass")) { cv.classList.remove("on"); return; }
+  const W = 900, H = 300; cv.width = W; cv.height = H;
+  const g = cv.getContext("2d"), n = b.wave.length, hue = keyHue($("#key").value);
+  const grad = g.createLinearGradient(0, 0, W, 0);
+  grad.addColorStop(0, `hsl(${hue} 80% 60%)`); grad.addColorStop(.5, `hsl(${(hue + 18) % 360} 75% 64%)`); grad.addColorStop(1, `hsl(${(hue + 340) % 360} 75% 58%)`);
+  g.fillStyle = grad;
+  for (let x = 0; x < W; x += 6) {
+    let m = 0; const i0 = Math.floor(x / W * n), i1 = Math.floor((x + 6) / W * n);
+    for (let i = i0; i < i1; i++) m = Math.max(m, b.wave[i] || 0);
+    const h = Math.max(4, m * H * 0.48);
+    g.fillRect(x, H / 2 - h, 4, h * 2);
+  }
+  cv.classList.add("on");
+}
+
+// pastilla del control segmentado
+function placeThumb() {
+  const seg = $("#profiles"); if (!seg) return;
+  let th = seg.querySelector(".thumb");
+  if (!th) { th = document.createElement("span"); th.className = "thumb"; seg.prepend(th); }
+  const on = seg.querySelector('button[aria-pressed="true"]'); if (!on) return;
+  th.style.width = on.offsetWidth + "px"; th.style.transform = `translateX(${on.offsetLeft}px)`;
+}
+new MutationObserver(placeThumb).observe($("#profiles"), { subtree: true, attributes: true, attributeFilter: ["aria-pressed"], childList: true });
+addEventListener("resize", () => { placeThumb(); });
+
+// la luz del vidrio sigue al puntero
+for (const sel of [".intake", ".go"]) {
+  const el = $(sel);
+  el.addEventListener("pointermove", e => {
+    const r = el.getBoundingClientRect();
+    el.style.setProperty("--mx", (e.clientX - r.left) + "px"); el.style.setProperty("--my", (e.clientY - r.top) + "px");
+  });
+}
+
 /* ---------- estado general ---------- */
 async function refreshStatus() {
   try {
@@ -400,7 +663,7 @@ async function refreshStatus() {
     if (s.live) { live.classList.add("on"); $("#liveText").textContent = `Ableton ${s.live.live}`; }
     else { live.classList.remove("on"); $("#liveText").textContent = "Ableton no conectado"; }
     renderConnection(s);
-    if (!S.settings) applySettings(s.settings, s.mem);
+    if (!S.settings) { applySettings(s.settings, s.mem); setTheme(s.mem.ui_theme || "glass"); }
     $("#appVersion").textContent = s.app_version ? `BeatSync ${s.app_version}` : "";
     $("#uninstallBtn").hidden = !s.can_uninstall;
     if (!$("#key").options.length) $("#key").innerHTML = s.keys.map(k => `<option value="${k}">${esKey(k)}</option>`).join("");
@@ -610,7 +873,7 @@ function showBeat(b) {
   $("#bpm").value = fmt(b.bpm); $("#key").value = b.key;
   $("#gridHint").style.display = b.grid_confidence < 0.25 ? "block" : "none";
   $("#report").classList.remove("show");
-  restoreSlot(); updateKeyMeta(); updateFx(); drawWave();
+  restoreSlot(); updateKeyMeta(); updateFx(); drawWave(); setHue(b.key); drawAmbient(); requestAnimationFrame(placeThumb);
 }
 const fmt = n => (Math.round(n * 100) / 100).toString();
 function updateKeyMeta() {
@@ -635,7 +898,7 @@ $("#bpm").addEventListener("change", updateFx);
 $("#bpm").addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); });
 $("#half").onclick = () => { $("#bpm").value = fmt(parseFloat($("#bpm").value) / 2); updateFx(); };
 $("#double").onclick = () => { $("#bpm").value = fmt(parseFloat($("#bpm").value) * 2); updateFx(); };
-$("#key").onchange = () => { updateKeyMeta(); $("#fxAt").textContent = atLabel(); };
+$("#key").onchange = () => { updateKeyMeta(); $("#fxAt").textContent = atLabel(); setHue($("#key").value); drawAmbient(); };
 function atLabel() {
   const name = { antares_pro: "Auto-Tune Pro", waves_tune_rt: "Waves Tune", both: "Los dos" }[S.profile] || "";
   return `${name} en ${esKey($("#key").value)}`;
@@ -682,7 +945,7 @@ function drawWave() {
   if (align && P.trim > 0.02) {
     const xr = Math.max(0, x(P.trim));
     g.save(); g.beginPath(); g.rect(0, top, xr, H - top); g.clip();
-    g.strokeStyle = "rgba(237,230,216,0.06)"; g.lineWidth = 1;
+    g.strokeStyle = `rgba(${css("--wave-rgb")},0.06)`; g.lineWidth = 1;
     for (let i = -H; i < xr + H; i += 7) { g.beginPath(); g.moveTo(i, H); g.lineTo(i + H, top); g.stroke(); }
     g.restore();
   }
@@ -693,7 +956,7 @@ function drawWave() {
   const i0 = Math.ceil((v0 - P.d0) / P.beat);
   for (let i = i0; P.d0 + i * P.beat <= v1; i++) {
     const t = P.d0 + i * P.beat, isBar = ((i % 4) + 4) % 4 === 0;
-    g.fillStyle = isBar ? "rgba(237,230,216,0.22)" : "rgba(237,230,216,0.07)";
+    g.fillStyle = `rgba(${css("--wave-rgb")},${isBar ? 0.22 : 0.07})`;
     g.fillRect(Math.round(x(t)), isBar ? top - 6 : top, 1, H - (isBar ? top - 6 : top));
   }
 
@@ -705,7 +968,7 @@ function drawWave() {
     let m = 0; for (let k = 0; k < step; k++) m = Math.max(m, b.wave[i + k] || 0);
     const h = Math.max(1, m * amp);
     const t = v0 + (px / W) * (v1 - v0);
-    g.fillStyle = align && t < P.trim ? "rgba(237,230,216,0.22)" : "rgba(237,230,216,0.55)";
+    g.fillStyle = `rgba(${css("--wave-rgb")},${align && t < P.trim ? 0.22 : 0.6})`;
     g.fillRect(px, mid - h, 1.4, h * 2);
   }
 
@@ -723,13 +986,13 @@ function drawWave() {
     g.globalAlpha = 1;
   }
   if (align && P.trim > 0.15 && x(P.trim) > 70) {
-    g.fillStyle = css("--muted"); g.font = `12px ${css("--ui")}`; g.fillText("se recorta", 6, 4);
+    g.fillStyle = css("--muted"); g.font = `12px ${css("--ui")}`; g.fillText("se saltea", 6, 4);
   }
 
   let txt = "";
   const sec = v => String(Math.round(v * 100) / 100).replace(".", ",");
-  if (align && P.cut > 0.02) txt += `Le corto ${sec(P.trim)} s: el silencio y la entrada que suena antes del 1. `;
-  else if (align && P.trim > 0.02) txt += `Le saco <b>${sec(P.trim)} s</b> de silencio. `;
+  if (align && P.cut > 0.02) txt += `El clip arranca en el 1: saltea ${sec(P.trim)} s (el silencio y la entrada, que quedan ocultos). `;
+  else if (align && P.trim > 0.02) txt += `Saltea <b>${sec(P.trim)} s</b> de silencio. `;
   if (!P.cut && P.intro >= 0.25) { const n = +P.intro.toFixed(1); txt += `Tiene ${String(n).replace(".", ",")} ${n === 1 ? "tiempo" : "tiempos"} de entrada antes del 1. `; }
   txt += startBar <= 1 ? `El beat arranca justo en el compás <b>1</b> y sus compases coinciden con los de Ableton.`
                        : `El primer 1 cae justo en el compás <b>${startBar}</b>.`;

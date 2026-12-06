@@ -95,6 +95,7 @@ jobs:
           V="${GITHUB_REF_NAME#v}"
           echo "NOMBRE=BeatSync $V" >> "$GITHUB_ENV"
           {
+            case "$V" in *-*) echo "> Versión de prueba. Para la versión estable, usá los links del README."; echo;; esac
             echo "## Descargar"
             echo
             echo "- **Windows 10/11:** \`BeatSync-Windows.exe\`. Si aparece \"Windows protegió tu PC\": *Más información → Ejecutar de todas formas*."
@@ -113,6 +114,8 @@ jobs:
         with:
           name: ${{ env.NOMBRE }}
           body_path: notes.md
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          make_latest: ${{ !contains(github.ref_name, '-') }}
           files: |
             out/BeatSync-Windows.exe
             out/BeatSync-Mac-Apple-Silicon.dmg

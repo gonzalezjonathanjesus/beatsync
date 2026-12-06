@@ -9,6 +9,7 @@ from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 ROOT = os.path.abspath(os.path.join(SPECPATH, ".."))
 APP = os.path.join(ROOT, "app")
 VERSION = re.search(r'VERSION = "([^"]+)"', open(os.path.join(APP, "paths.py"), encoding="utf-8").read()).group(1)
+PLIST_VERSION = VERSION.split("-")[0]   # macOS solo acepta números (4.2.0-beta.1 → 4.2.0)
 
 datas = [
     (os.path.join(APP, "ui"), "ui"),
@@ -41,11 +42,11 @@ app = BUNDLE(
     name="BeatSync.app",
     icon=os.path.join(APP, "assets", "beatsync.icns"),
     bundle_identifier="com.thesurrealrecords.beatsync",
-    version=VERSION,
+    version=PLIST_VERSION,
     info_plist={
         "CFBundleDisplayName": "BeatSync",
-        "CFBundleShortVersionString": VERSION,
-        "CFBundleVersion": VERSION,
+        "CFBundleShortVersionString": PLIST_VERSION,
+        "CFBundleVersion": PLIST_VERSION,
         "NSHumanReadableCopyright": "The Surreal Records",
         "LSMinimumSystemVersion": "11.0",
         "NSHighResolutionCapable": True,
