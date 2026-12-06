@@ -79,6 +79,63 @@ def check_requirements() -> list[str]:
 
 _NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
 STALL_S = 120
+AUDIO_EXTS = (".flac", ".wav", ".mp3", ".m4a", ".aiff", ".aif", ".ogg", ".opus")
+
+
+# ---------- no bajar dos veces el mismo beat ----------
+# Se recuerda cada video por su ID (descargas.json en la carpeta de datos de BeatSync). Si el archivo
+# sigue existiendo, en cualquier carpeta, se usa ese. Para lo bajado antes de este índice (o con otro
+# formato, como el WAV de versiones viejas) se compara con el nombre que yt-dlp le daría.
+_YT_ID = re.compile(r"(?:v=|youtu\.be/|/shorts/|/live/|/embed/)([\w-]{11})")
+
+
+def video_key(url: str) -> str:
+    m = _YT_ID.search(url)
+    if m:
+        return "youtube:" + m.group(1)
+    return re.sub(r"[?#].*$", "", url.strip().lower().rstrip("/"))
+
+
+def _index_path() -> str:
+    return os.path.join(paths.DATA_DIR, "descargas.json")
+
+
+def _index_load() -> dict:
+    import json
+    try:
+        with open(_index_path(), encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def _index_save(key: str, path: str, title) -> None:
+    import json
+    idx = _index_load()
+    idx[key] = {"path": path, "title": title}
+    try:
+        with open(_index_path(), "w", encoding="utf-8") as f:
+            json.dump(idx, f, ensure_ascii=False, indent=1)
+    except OSError:
+        pass
+
+
+def already_downloaded(url: str):
+    """El beat de este link, si ya está en la PC (lo bajó BeatSync antes y no se borró)."""
+    e = _index_load().get(video_key(clean_url(url)))
+    if e and e.get("path") and os.path.isfile(e["path"]):
+        return {"path": e["path"], "title": e.get("title") or os.path.splitext(os.path.basename(e["path"]))[0],
+                "uploader": None, "duration": None, "url": url, "existing": True}
+    return None
+
+
+def _existing_for(filename: str):
+    """Mismo nombre que le pondría yt-dlp, con cualquier formato de audio (FLAC nuevo, WAV viejo…)."""
+    base = os.path.splitext(filename)[0]
+    for ext in AUDIO_EXTS:
+        if os.path.isfile(base + ext):
+            return base + ext
+    return None
 
 
 def _download_with_exe(exe: str, url: str, folder: str, progress=None) -> dict:
@@ -88,7 +145,8 @@ def _download_with_exe(exe: str, url: str, folder: str, progress=None) -> dict:
            "-x", "--audio-format", "flac", "--postprocessor-args", "ExtractAudio:-ar 44100 -sample_fmt s16",
            "-o", outtmpl, "--newline", "--progress", "--no-simulate",
            "--progress-template", "download:PROG %(progress._percent_str)s %(progress._speed_str)s",
-           "--print", "before_dl:TITLE %(title)s", "--print", "after_move:FILE %(filepath)s"]
+           "--print", "before_dl:TITLE %(title)s", "--print", "before_dl:NAME %(filename,_filename)s",
+           "--print", "after_move:FILE %(filepath)s"]
     loc = _ffmpeg_location()
     if loc:
         cmd += ["--ffmpeg-location", loc]
@@ -116,6 +174,13 @@ def _download_with_exe(exe: str, url: str, folder: str, progress=None) -> dict:
                 progress("Descargando… " + line[5:].strip())
         elif line.startswith("TITLE "):
             title = line[6:]
+        elif line.startswith("NAME "):
+            found = _existing_for(line[5:])
+            if found:                      # ya estaba en la carpeta: no se baja de nuevo
+                proc.kill()
+                proc.wait()
+                return {"path": found, "title": title or os.path.splitext(os.path.basename(found))[0],
+                        "uploader": None, "duration": None, "url": url, "existing": True}
         elif line.startswith("FILE "):
             path = line[5:]
         elif line:
@@ -138,8 +203,19 @@ def _download_with_exe(exe: str, url: str, folder: str, progress=None) -> dict:
 
 
 def download_audio(url: str, folder: str, progress=None) -> dict:
-    """Descarga a `folder` como FLAC. Devuelve {"path", "title", "uploader", "duration", "url"}.
-    progress(texto) se llama con mensajes de avance."""
+    """Descarga a `folder` como FLAC, salvo que el beat ya esté en la PC: entonces devuelve ese archivo
+    con "existing": True. Devuelve {"path", "title", "uploader", "duration", "url"}."""
+    hit = already_downloaded(url)
+    if hit:
+        return hit
+    info = _download(url, folder, progress)
+    if not info.get("existing") or not already_downloaded(url):
+        _index_save(video_key(clean_url(url)), info["path"], info.get("title"))
+    return info
+
+
+def _download(url: str, folder: str, progress=None) -> dict:
+    """progress(texto) se llama con mensajes de avance."""
     os.makedirs(folder, exist_ok=True)
     exe = ytdlp_exe()
     if exe and (paths.FROZEN or not _has_module()):
@@ -186,10 +262,25 @@ def download_audio(url: str, folder: str, progress=None) -> dict:
     loc = _ffmpeg_location()
     if loc:
         opts["ffmpeg_location"] = loc
+    found, ydl_ref = {}, [None]
+
+    def skip_if_present(info, *, incomplete=False):
+        if incomplete or ydl_ref[0] is None:
+            return None
+        hit = _existing_for(ydl_ref[0].prepare_filename(info))
+        if hit:
+            found.update(path=hit, title=info.get("title"))
+            return "ya está en la carpeta"
+        return None
+    opts["match_filter"] = skip_if_present
 
     try:
         with yt_dlp.YoutubeDL(opts) as ydl:
+            ydl_ref[0] = ydl
             info = ydl.extract_info(url, download=True)
+            if found:
+                return {"path": found["path"], "title": found.get("title"), "uploader": None, "duration": None,
+                        "url": url, "existing": True}
     except Exception as e:  # yt_dlp.utils.DownloadError y otros
         msg = str(e)
         hint = ""

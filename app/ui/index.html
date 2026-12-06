@@ -1038,6 +1038,7 @@ async function pollJob() {
   if (j.error) { restoreSlot(); toast(j.error, true); return; }
   if (j.kind === "analyze" || j.kind === "download") {
     showBeat(j.result);
+    if (j.result.reused) toast(`Ya lo tenías en «${j.result.reused.split(/[\\/]/).pop()}»: no lo bajé de nuevo`);
     if (S.settings?.send_on_drop && S.status?.live) send();
   } else if (j.kind === "send") { showReport(j.result); restoreSlot(); }
   else if (j.kind === "update") { restoreSlot(); toast(`Descargador actualizado (${j.result.version})`); }

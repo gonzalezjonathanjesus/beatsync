@@ -254,8 +254,13 @@ class Backend:
                     except ValueError:
                         pass
             info = yt.download_audio(url, folder, progress)
+            if info.get("existing"):
+                job.message = "Ya lo tenías: uso ese archivo"
             job.stage, job.message, job.progress = "analyze", "Escuchando el beat…", None
-            return self._analyze(info["path"], info["title"])
+            result = self._analyze(info["path"], info["title"])
+            if info.get("existing"):
+                result["reused"] = os.path.dirname(info["path"])   # no se volvió a bajar
+            return result
         return self._start("download", work)
 
     def start_analyze(self, path, title=None):
