@@ -25,7 +25,7 @@ binaries = [(f, "imageio_ffmpeg/binaries") for f in glob.glob(
 # (PyInstaller les reescribiría los encabezados y yt-dlp, que es un ejecutable empaquetado, se rompe).
 
 hidden = collect_submodules("webview") + collect_submodules("yt_dlp") + ["objc", "Foundation", "AppKit", "WebKit", "Quartz",
-                                          "UniformTypeIdentifiers", "scipy.signal", "scipy.ndimage",
+                                          "UniformTypeIdentifiers", "scipy.signal", "scipy.ndimage", "scipy.fft",
                                           "scipy.io.wavfile", "soundfile"]
 
 a = Analysis([os.path.join(APP, "beatsync.py")], pathex=[APP], datas=datas, binaries=binaries,

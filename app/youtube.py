@@ -64,8 +64,22 @@ def _has_module():
         return False
 
 
+_req_ok_at = 0.0
+
+
 def check_requirements() -> list[str]:
-    """Devuelve una lista de problemas (vacía si está todo)."""
+    """Devuelve una lista de problemas (vacía si está todo). La interfaz lo pregunta cada 3 s:
+    si está todo bien no se vuelve a revisar el PATH por un minuto (en Windows es lento)."""
+    global _req_ok_at
+    if time.time() - _req_ok_at < 60:
+        return []
+    problems = _check_requirements()
+    if not problems:
+        _req_ok_at = time.time()
+    return problems
+
+
+def _check_requirements() -> list[str]:
     problems = []
     if not ytdlp_exe() and not _has_module():
         problems.append("Falta el descargador (yt-dlp). Reinstalá BeatSync.")
@@ -142,6 +156,7 @@ def _download_with_exe(exe: str, url: str, folder: str, progress=None) -> dict:
     """Descarga con yt-dlp.exe (versión instalada del programa)."""
     outtmpl = os.path.join(folder, "%(title).120B.%(ext)s")
     cmd = [exe, "--no-playlist", "--windows-filenames", "--no-overwrites", "-f", "bestaudio/best",
+           "--concurrent-fragments", "4",   # si YouTube lo entrega en partes, baja 4 a la vez
            "-x", "--audio-format", "flac", "--postprocessor-args", "ExtractAudio:-ar 44100 -sample_fmt s16",
            "-o", outtmpl, "--newline", "--progress", "--no-simulate",
            "--progress-template", "download:PROG %(progress._percent_str)s %(progress._speed_str)s",
@@ -248,6 +263,7 @@ def _download(url: str, folder: str, progress=None) -> dict:
 
     opts = {
         "format": "bestaudio/best",
+        "concurrent_fragment_downloads": 4,
         "outtmpl": os.path.join(folder, "%(title).120B.%(ext)s"),
         "noplaylist": True,
         "windowsfilenames": True,

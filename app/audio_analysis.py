@@ -9,12 +9,12 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, asdict
 
 import numpy as np
-from scipy.signal import resample_poly
-from scipy.ndimage import median_filter
-from scipy.io import wavfile
+from numpy.lib.stride_tricks import sliding_window_view
 
 SR = 22050                 # frecuencia de análisis
 _NO_WINDOW = 0x08000000 if os.name == "nt" else 0
@@ -68,6 +68,7 @@ def load_audio(path: str, sr: int = SR, max_seconds: float = MAX_SECONDS) -> np.
     """Devuelve audio mono float32 a `sr` Hz."""
     if not os.path.isfile(path):
         raise FileNotFoundError(path)
+    ensure_scipy()
 
     ext = os.path.splitext(path)[1].lower()
 
@@ -94,6 +95,7 @@ def load_audio(path: str, sr: int = SR, max_seconds: float = MAX_SECONDS) -> np.
 
     # 3) WAV con scipy
     if ext == ".wav":
+        from scipy.io import wavfile
         file_sr, data = wavfile.read(path)
         if data.dtype.kind == "i":
             data = data.astype(np.float32) / np.iinfo(data.dtype).max
@@ -108,16 +110,47 @@ def load_audio(path: str, sr: int = SR, max_seconds: float = MAX_SECONDS) -> np.
         "'pip install soundfile', o convertí el beat a WAV.")
 
 
+_scipy_lock = threading.Lock()
+_scipy_ready = False
+
+
+def ensure_scipy():
+    """Carga las partes de scipy que usa el análisis (≈0,5 s), una sola vez y desde un solo hilo:
+    si dos hilos importan scipy por primera vez a la vez, Python puede trabarse (DeadlockError).
+    Así la ventana abre sin esperarlo, y los hilos del análisis lo encuentran ya cargado."""
+    global _scipy_ready
+    if _scipy_ready:
+        return
+    with _scipy_lock:
+        if not _scipy_ready:
+            import scipy.fft  # noqa: F401
+            import scipy.io.wavfile  # noqa: F401
+            import scipy.signal  # noqa: F401
+            import scipy.ndimage  # noqa: F401
+            _scipy_ready = True
+
+
+warm_up = ensure_scipy     # se llama en segundo plano al abrir la app
+
+
+_ffmpeg_cache = None
+
+
 def find_ffmpeg():
-    """ffmpeg del sistema o el que trae el paquete imageio-ffmpeg (pip)."""
+    """ffmpeg del sistema o el que trae el paquete imageio-ffmpeg (pip). Se busca una vez (recorrer
+    el PATH en Windows es lento); si no está, se vuelve a buscar la próxima vez."""
+    global _ffmpeg_cache
+    if _ffmpeg_cache and os.path.isfile(_ffmpeg_cache):
+        return _ffmpeg_cache
     exe = shutil.which("ffmpeg")
-    if exe:
-        return exe
-    try:
-        import imageio_ffmpeg  # type: ignore
-        return imageio_ffmpeg.get_ffmpeg_exe()
-    except Exception:
-        return None
+    if not exe:
+        try:
+            import imageio_ffmpeg  # type: ignore
+            exe = imageio_ffmpeg.get_ffmpeg_exe()
+        except Exception:
+            exe = None
+    _ffmpeg_cache = exe
+    return exe
 
 
 def _to_mono_resampled(data, file_sr, sr, max_seconds):
@@ -125,6 +158,7 @@ def _to_mono_resampled(data, file_sr, sr, max_seconds):
     mono = data.mean(axis=1)
     if file_sr != sr:
         g = np.gcd(int(file_sr), int(sr))
+        from scipy.signal import resample_poly
         mono = resample_poly(mono, sr // g, int(file_sr) // g)
     return mono.astype(np.float32)
 
@@ -133,18 +167,30 @@ def _to_mono_resampled(data, file_sr, sr, max_seconds):
 # Utilidades DSP
 # --------------------------------------------------------------------------- #
 def _stft_mag(y: np.ndarray, n_fft: int, hop: int) -> np.ndarray:
-    """Magnitud STFT, forma (frames, bins)."""
+    """Magnitud STFT, forma (frames, bins). FFT en float32 y en todos los núcleos."""
     if len(y) < n_fft:
         y = np.pad(y, (0, n_fft - len(y)))
-    n_frames = 1 + (len(y) - n_fft) // hop
+    from scipy import fft as _fft
+    frames = sliding_window_view(np.asarray(y, dtype=np.float32), n_fft)[::hop]   # vista: sin copiar
     window = np.hanning(n_fft).astype(np.float32)
-    mags = np.empty((n_frames, n_fft // 2 + 1), dtype=np.float32)
-    chunk = 512  # procesar por bloques para no usar demasiada RAM
-    for start in range(0, n_frames, chunk):
-        stop = min(start + chunk, n_frames)
-        idx = np.arange(start, stop)[:, None] * hop + np.arange(n_fft)[None, :]
-        mags[start:stop] = np.abs(np.fft.rfft(y[idx] * window, axis=1))
+    mags = np.empty((len(frames), n_fft // 2 + 1), dtype=np.float32)
+    chunk = max(1, (1 << 21) // n_fft)   # ~8 MB por bloque: no usa demasiada RAM
+    for start in range(0, len(frames), chunk):
+        mags[start:start + chunk] = np.abs(
+            _fft.rfft(frames[start:start + chunk] * window, axis=1, workers=-1))
     return mags
+
+
+def _median_rows(m: np.ndarray, size: int) -> np.ndarray:
+    """Mediana móvil por fila (= scipy median_filter con size=(1, size), mode="nearest"),
+    ~3,5 veces más rápida."""
+    half = size // 2
+    out = np.empty_like(m)
+    rows = max(1, (1 << 22) // max(1, m.shape[1] * size))   # bloques de ~16 MB
+    for a in range(0, m.shape[0], rows):
+        blk = np.pad(m[a:a + rows], ((0, 0), (half, half)), mode="edge")
+        out[a:a + rows] = np.partition(sliding_window_view(blk, size, axis=1), half, axis=-1)[..., half]
+    return out
 
 
 def _interp(arr: np.ndarray, pos: np.ndarray | float) -> np.ndarray:
@@ -192,7 +238,7 @@ def onset_envelopes(y: np.ndarray, sr: int = SR):
     pcs = np.mod(np.round(69 + 12 * np.log2(freqs[sel] / 440.0)), 12).astype(int)
     chroma = np.zeros((mag.shape[0] - 1, 12), dtype=np.float32)
     msel = mag[1:, sel]
-    msel = np.maximum(msel - 2.0 * median_filter(msel, size=(1, 15), mode="nearest"), 0.0)  # sin ruido
+    msel = np.maximum(msel - 2.0 * _median_rows(msel, 15), 0.0)  # sin ruido
     for pc in range(12):
         chroma[:, pc] = msel[:, pcs == pc].sum(axis=1)
     t0 = (hop + n_fft / 2) / sr + GRID_LATENCY_S
@@ -325,20 +371,42 @@ def _band(y, sr, lo, hi):
     return sosfiltfilt(butter(4, hi, "lowpass", fs=sr, output="sos"), y)
 
 
-def _attacks_in(sig, sr, max_n):
-    """Ataques de una señal: (tiempos, fuerza relativa, tiempo de subida en s)."""
+def _moving_avg(x, w):
+    """= np.convolve(x, np.ones(w) / w, "same") en O(n) en vez de O(n·w)."""
+    if len(x) < w:
+        return np.convolve(x, np.ones(w) / w, "same")
+    n = len(x)
+    c = np.cumsum(np.concatenate(([0.0], np.asarray(x, dtype=np.float64))))
+    # sumas de ventana con los bordes recortados (como "same"): c[min(i + (w-1)//2 + 1, n)] - c[max(i - w//2, 0)]
+    c = np.concatenate((np.zeros(w // 2), c, np.full((w - 1) // 2, c[-1])))
+    return (c[w:w + n] - c[:n]) / w
+
+
+def _attacks_in(sig, sr, max_n, raw=None):
+    """Ataques de una señal: (tiempos, fuerza relativa, tiempo de subida en s).
+    `raw`: resultado de _raw_attacks ya calculado sobre la misma señal (para no repetirlo)."""
+    times, strength, rise, rank = raw if raw is not None else _raw_attacks(sig, sr, max_n)
+    keep = [i for i, r in enumerate(rank) if r < max_n]
+    times = [times[i] for i in keep]; strength = [strength[i] for i in keep]; rise = [rise[i] for i in keep]
+    if strength:
+        strength = list(np.array(strength) / max(strength))
+    return times, strength, rise
+
+
+def _raw_attacks(sig, sr, max_n):
+    """Ataques sin normalizar: (tiempos, fuerza, subida, número de pico) de los primeros max_n picos."""
     from scipy.ndimage import maximum_filter1d
     from scipy.signal import find_peaks
     a = np.abs(sig)
     W = int(sr * 0.015) | 1
     hold = maximum_filter1d(a, size=W, origin=(W - 1) // 2)   # máximo de los últimos 15 ms (causal)
     sw = int(sr * 0.02)
-    sm = np.convolve(hold, np.ones(sw) / sw, "same")
+    sm = _moving_avg(hold, sw)
     if sm.max() <= 0:
-        return [], [], []
+        return [], [], [], []
     pk, _ = find_peaks(sm, height=sm.max() * 0.2, distance=int(sr * 0.06))
-    times, strength, rise = [], [], []
-    for p in pk[:max_n]:
+    times, strength, rise, rank = [], [], [], []
+    for k, p in enumerate(pk[:max_n]):
         a0 = max(0, p - int(0.08 * sr))
         seg = hold[a0:p + int(0.01 * sr)]
         if len(seg) < 4:
@@ -352,13 +420,22 @@ def _attacks_in(sig, sr, max_n):
             continue                                              # no es una subida real
         up = np.nonzero(seg[below[-1] + 1:top_i + 1] >= 0.9 * top)[0]
         rise_s = (up[0] if len(up) else top_i - below[-1]) / sr  # cuánto tarda en llegar al 90 %
-        times.append(st / sr); strength.append(top); rise.append(rise_s)
-    if strength:
-        strength = list(np.array(strength) / max(strength))
-    return times, strength, rise
+        times.append(st / sr); strength.append(top); rise.append(rise_s); rank.append(k)
+    return times, strength, rise, rank
 
 
-def precise_attacks(y: np.ndarray, sr: int = SR, max_n: int = 2000, with_rise: bool = False):
+def band_attacks(y: np.ndarray, sr: int = SR, pool=None):
+    """Ataques crudos de las tres bandas (los graves con LOW_MAX_N picos, para el ancla).
+    Con `pool` (un ThreadPoolExecutor) las tres bandas se procesan en paralelo: numpy y scipy
+    sueltan el GIL en los filtros, así que aprovecha varios núcleos."""
+    def one(band):
+        n = LOW_MAX_N if band[0] is None else 2000
+        return _raw_attacks(_band(y, sr, *band), sr, n)
+    return list(pool.map(one, BANDS)) if pool else [one(b) for b in BANDS]
+
+
+def precise_attacks(y: np.ndarray, sr: int = SR, max_n: int = 2000, with_rise: bool = False,
+                    low_raw=None, raws=None):
     """Ataques con precisión de muestra, buscados por separado en graves, medios y agudos.
 
     - Por bandas: cuando un hi-hat y un 808 suenan juntos, el hi-hat tiene su propio ataque
@@ -367,8 +444,12 @@ def precise_attacks(y: np.ndarray, sr: int = SR, max_n: int = 2000, with_rise: b
       no cae en los cruces por cero de un 808 (antes eso hacía medir los 808 10–20 ms tarde).
     Devuelve (tiempos_s, fuerza[, subida_s])."""
     T, S, R = [], [], []
-    for lo, hi in BANDS:
-        t, st, r = _attacks_in(_band(y, sr, lo, hi), sr, max_n)
+    for i, (lo, hi) in enumerate(BANDS):
+        raw = raws[i] if raws is not None else (low_raw if lo is None else None)
+        if raw is not None:
+            t, st, r = _attacks_in(None, sr, max_n, raw=raw)
+        else:
+            t, st, r = _attacks_in(_band(y, sr, lo, hi), sr, max_n)
         T += t; S += st; R += r
     order = np.argsort(T)
     T, S, R = np.array(T)[order], np.array(S)[order], np.array(R)[order]
@@ -396,14 +477,14 @@ def _grid_fit(t, st, bpm, downbeat):
     eighth = 2 * six
     w = st                                                   # ya viene como peso (ver _weights)
     cap = 0.2 * six
-    best_off, best_cost = 0.0, None
-    for off in np.arange(-six, six, 0.00025):
-        dev = ((t - (downbeat + off)) / eighth)
+    offs = np.arange(-six, six, 0.00025)
+    costs = np.empty(len(offs))
+    step = max(1, (1 << 20) // max(1, len(t)))          # varias fases por pasada (~8 MB por bloque)
+    for a in range(0, len(offs), step):
+        dev = (t[None, :] - (downbeat + offs[a:a + step, None])) / eighth
         dev = (dev - np.round(dev)) * eighth
-        cost = np.sum(w * np.minimum(np.abs(dev), cap))
-        if best_cost is None or cost < best_cost:
-            best_off, best_cost = off, cost
-    downbeat = downbeat + best_off
+        costs[a:a + step] = np.sum(w * np.minimum(np.abs(dev), cap), axis=1)
+    downbeat = downbeat + offs[int(np.argmin(costs))]
     dev = (t - downbeat) / eighth
     dev = (dev - np.round(dev)) * eighth
     sel = np.abs(dev) < cap
@@ -423,13 +504,18 @@ def _grid_fit(t, st, bpm, downbeat):
     return downbeat, wander, float(np.median(np.abs(ds)))
 
 
-def _anchor_phase(y, sr, bpm, downbeat, anchor):
+LOW_MAX_N = 3000   # golpes de graves que mira el ancla (precise_attacks usa los primeros 2000)
+
+
+def _anchor_phase(y, sr, bpm, downbeat, anchor, low_raw=None):
     """Fase final según el ancla. 'bass': el inicio de los 808/kicks (lo que se ve en la forma de onda y
     se escucha contra el metrónomo). Si el beat no tiene suficientes 808/kicks con un inicio claro y
     consistente, se queda con la fase de la percusión. Devuelve (downbeat, ancla_usada, diferencia_ms)."""
     if anchor != "bass":
         return downbeat, "drums", None
-    t, st, r = _attacks_in(_band(y, sr, None, 200.0), sr, 3000)
+    if low_raw is None:
+        low_raw = _raw_attacks(_band(y, sr, None, 200.0), sr, LOW_MAX_N)
+    t, st, r = _attacks_in(None, sr, LOW_MAX_N, raw=low_raw)
     t, st = np.array(t), np.array(st)
     if len(t) < 6:
         return downbeat, "drums", None
@@ -449,7 +535,8 @@ def _anchor_phase(y, sr, bpm, downbeat, anchor):
     return downbeat + shift, "bass", round(shift * 1000.0, 1)
 
 
-def refine_grid(y: np.ndarray, bpm: float, downbeat: float, sr: int = SR, anchor: str = "bass"):
+def refine_grid(y: np.ndarray, bpm: float, downbeat: float, sr: int = SR, anchor: str = "bass",
+                raws=None):
     """Ajuste fino de tempo y fase con los ataques reales (precisión de muestra).
 
     - Solo cuentan los golpes cerca de una corchea (las semicorcheas impares suelen tener swing).
@@ -457,7 +544,10 @@ def refine_grid(y: np.ndarray, bpm: float, downbeat: float, sr: int = SR, anchor
       el entero salvo que se corra claramente (más de 2 ms promedio por tramo que el de la regresión):
       así un beat de YouTube que quedó en 137,08 no se desfasa, y uno de 120 no termina en 120,01.
     Devuelve (bpm, downbeat, desvío_típico_ms, n_golpes)."""
-    t, st, rise = precise_attacks(y, sr, with_rise=True)
+    # cada banda se filtra y se analiza una sola vez (los graves los usan los ataques y el ancla)
+    raws = raws if raws is not None else band_attacks(y, sr)
+    low_raw = raws[0]
+    t, st, rise = precise_attacks(y, sr, with_rise=True, raws=raws)
     if len(t) < 12:
         return bpm, downbeat, None, len(t)
     st = _weights(st, rise)
@@ -491,7 +581,7 @@ def refine_grid(y: np.ndarray, bpm: float, downbeat: float, sr: int = SR, anchor
             chosen = c
             break
     b, d, wander, typical, _ = chosen
-    d2, used, diff = _anchor_phase(y, sr, b, d, anchor)
+    d2, used, diff = _anchor_phase(y, sr, b, d, anchor, low_raw=low_raw)
     refine_grid.last = {"anchor": used, "bass_vs_drums_ms": diff}
     return float(b), round(d2, 5), round(typical * 1000, 2), int(sel.sum())
 
@@ -499,9 +589,11 @@ def refine_grid(y: np.ndarray, bpm: float, downbeat: float, sr: int = SR, anchor
 # --------------------------------------------------------------------------- #
 # Tonalidad
 # --------------------------------------------------------------------------- #
-def _chroma(y: np.ndarray, sr: int, fmin: float, fmax: float) -> np.ndarray:
-    n_fft, hop = 16384, 4096          # ~1.35 Hz de resolución: separa semitonos en graves
-    mag = _stft_mag(y, n_fft, hop)
+KEY_NFFT, KEY_HOP = 16384, 4096      # ~1.35 Hz de resolución: separa semitonos en graves
+
+
+def _chroma(mag: np.ndarray, sr: int, fmin: float, fmax: float) -> np.ndarray:
+    n_fft = KEY_NFFT
     freqs = np.fft.rfftfreq(n_fft, 1 / sr)
     sel = (freqs >= fmin) & (freqs <= fmax)
     midi = 69 + 12 * np.log2(freqs[sel] / 440.0)
@@ -511,7 +603,7 @@ def _chroma(y: np.ndarray, sr: int, fmin: float, fmax: float) -> np.ndarray:
 
     # Quitar el "piso" de ruido (hi-hats, snares, platos): nos quedamos solo con picos tonales
     m = mag[:, sel]
-    floor = median_filter(m, size=(1, 31), mode="nearest")
+    floor = _median_rows(m, 31)
     m = np.maximum(m - 2.0 * floor, 0.0)
     m = np.sqrt(m) * closeness
     chroma = np.zeros((m.shape[0], 12), dtype=np.float64)
@@ -524,8 +616,9 @@ def _chroma(y: np.ndarray, sr: int, fmin: float, fmax: float) -> np.ndarray:
 
 
 def detect_key(y: np.ndarray, sr: int = SR, minor_bias: float = 0.02):
-    full = _chroma(y, sr, 65.0, 2100.0)
-    bass = _chroma(y, sr, 30.0, 260.0)     # el 808/bajo suele marcar la tónica
+    mag = _stft_mag(y, KEY_NFFT, KEY_HOP)  # una sola STFT para las dos bandas
+    full = _chroma(mag, sr, 65.0, 2100.0)
+    bass = _chroma(mag, sr, 30.0, 260.0)   # el 808/bajo suele marcar la tónica
     chroma = full / full.sum() + 0.6 * bass / bass.sum()
 
     def corr(a, b):
@@ -595,19 +688,29 @@ def first_sound(y: np.ndarray, sr: int = SR, floor_db: float = -42.0) -> float:
     return round(start / sr, 4)
 
 
-def analyze(path: str, bpm_range=(75.0, 150.0), grid_anchor: str = "bass") -> AnalysisResult:
+def analyze(path: str, bpm_range=(75.0, 150.0), grid_anchor: str = "bass", audio_out: list | None = None) -> AnalysisResult:
+    """`audio_out`: si se pasa una lista, se le agrega el audio decodificado (mono, SR) para no
+    tener que volver a leer el archivo (la forma de onda de la interfaz sale de acá)."""
+    ensure_scipy()                 # antes de abrir hilos (ver ensure_scipy)
     y = load_audio(path)
+    if audio_out is not None:
+        audio_out.append(y)
     if len(y) < SR * 3:
         raise ValueError("El audio es demasiado corto (mínimo ~3 segundos).")
     y = y / (np.max(np.abs(y)) + 1e-9)
 
-    envs = onset_envelopes(y)
-    bpm, bpm_conf, bpm_alts = detect_bpm(y, fold_range=tuple(bpm_range), envelopes=envs)
-    fb, fd, gconf = detect_grid(envs, bpm)
-    refine_grid.last = {"anchor": "drums", "bass_vs_drums_ms": None}
-    bpm, fd, grid_err_ms, n_hits = refine_grid(y, bpm, fd, anchor=grid_anchor)
-    anchor_info = dict(refine_grid.last)
-    root, mode, key_conf, key_alts = detect_key(y)
+    # Lo que no depende del BPM (tonalidad y ataques por banda) corre en paralelo con la
+    # detección de tempo: en una PC de 4+ núcleos el análisis tarda la mitad.
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        key_job = pool.submit(detect_key, y)
+        raws_job = pool.submit(band_attacks, y, SR, pool)
+        envs = onset_envelopes(y)
+        bpm, bpm_conf, bpm_alts = detect_bpm(y, fold_range=tuple(bpm_range), envelopes=envs)
+        fb, fd, gconf = detect_grid(envs, bpm)
+        refine_grid.last = {"anchor": "drums", "bass_vs_drums_ms": None}
+        bpm, fd, grid_err_ms, n_hits = refine_grid(y, bpm, fd, anchor=grid_anchor, raws=raws_job.result())
+        anchor_info = dict(refine_grid.last)
+        root, mode, key_conf, key_alts = key_job.result()
     info = describe_key(root, mode)
     return AnalysisResult(
         path=os.path.abspath(path), duration=round(len(y) / SR, 2),

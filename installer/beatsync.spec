@@ -14,7 +14,7 @@ datas = [
     (os.path.join(ROOT, "ableton_remote_script", "BeatSync"), os.path.join("ableton_remote_script", "BeatSync")),
 ]
 datas += collect_data_files("imageio_ffmpeg")          # ffmpeg.exe (leer MP3/M4A, convertir y recortar)
-hidden = collect_submodules("webview") + collect_submodules("yt_dlp") + ["clr_loader", "pythonnet", "scipy.signal", "scipy.ndimage",
+hidden = collect_submodules("webview") + collect_submodules("yt_dlp") + ["clr_loader", "pythonnet", "scipy.signal", "scipy.ndimage", "scipy.fft",
                                           "scipy.io.wavfile", "soundfile"]
 
 a = Analysis([os.path.join(APP, "beatsync.py")], pathex=[APP], datas=datas, hiddenimports=hidden,

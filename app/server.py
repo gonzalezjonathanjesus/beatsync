@@ -17,7 +17,7 @@ from urllib.parse import urlparse, parse_qs, unquote
 
 import numpy as np
 
-from audio_analysis import analyze, load_audio, describe_key, key_label, SR
+from audio_analysis import analyze, describe_key, key_label, warm_up, SR
 from fx_calc import delay_settings, reverb_settings
 import ableton_setup
 from paths import VERSION as APP_VERSION
@@ -70,6 +70,7 @@ class Backend:
         except Exception as e:  # noqa: BLE001
             self.script = {"error": str(e)}
         threading.Thread(target=self._ping_loop, daemon=True).start()
+        threading.Thread(target=warm_up, daemon=True).start()   # scipy se carga sin demorar la ventana
 
     # ---- Ableton ----
     def _ping_loop(self):
@@ -157,8 +158,8 @@ class Backend:
             "profiles": [{"id": k, "label": v["label"]} for k, v in cfg["autotune_profiles"].items()],
             "keys": ALL_KEYS,
             "link_problems": yt.check_requirements(),
-            "job": self.job.to_dict() if self.job else None,
-            "beat": self.beat,
+            # el estado del trabajo va por /api/job; acá solo lo mínimo (sin el resultado: la forma de onda pesa ~35 KB)
+            "job": {k: v for k, v in self.job.to_dict().items() if k != "result"} if self.job else None,
             "native_dialogs": True,
             "platform": sys.platform,
             "can_uninstall": uninstall.available(),
@@ -271,8 +272,11 @@ class Backend:
 
     def _analyze(self, path, title=None):
         cfg = load_config()
-        r = analyze(path, cfg["analysis"]["bpm_range"], cfg["analysis"].get("grid_anchor", "bass"))
-        y = load_audio(path, SR, WAVE_SECONDS)
+        audio = []
+        r = analyze(path, cfg["analysis"]["bpm_range"], cfg["analysis"].get("grid_anchor", "bass"), audio_out=audio)
+        y = audio[0][: int(SR * WAVE_SECONDS)]     # el mismo audio del análisis: no se decodifica dos veces
+        if not path.lower().endswith(aligner.LOSSLESS):
+            aligner.prepare_async(path)            # MP3/M4A: el FLAC para Ableton se va haciendo ya
         n = len(y) // (SR // WAVE_RATE)
         frames = y[: n * (SR // WAVE_RATE)].reshape(n, -1)
         peaks = np.abs(frames).max(axis=1)
@@ -454,7 +458,11 @@ class Handler(BaseHTTPRequestHandler):
             elif u.path == "/api/status":
                 self._json(b.status())
             elif u.path == "/api/job":
-                self._json(b.job.to_dict() if b.job else {})
+                job, seen = b.job, parse_qs(u.query).get("seen", [""])[0]
+                if job and job.done and job.id == seen:      # ya lo mostró: no reenviar el beat entero cada 0,5 s
+                    self._json({"id": job.id, "done": True, "seen": True})
+                else:
+                    self._json(job.to_dict() if job else {})
             elif u.path == "/api/clipboard":
                 import clipboard
                 self._json({"text": clipboard.get_text()})

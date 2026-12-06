@@ -915,17 +915,21 @@ document.querySelectorAll('#settingsSheet input[type=number]').forEach(inp => {
 });
 
 /* ---------- estado general ---------- */
+// el estado se refresca cada 3 s: solo se toca el DOM si algo cambió (si no, se recalcula el
+// diseño y se vuelve a pintar el vidrio de esa zona sin necesidad)
+function setText(sel, v) { const el = $(sel); v = String(v ?? ""); if (el.textContent !== v) el.textContent = v; }
+function setHTML(sel, v) { const el = $(sel); if (el._html !== v) { el._html = v; el.innerHTML = v; } }
 async function refreshStatus() {
   try {
     const s = await api("/api/status");
     S.status = s;
     const live = $("#live");
-    if (s.live) { live.classList.add("on"); $("#liveText").textContent = `Ableton ${s.live.live}`; }
-    else { live.classList.remove("on"); $("#liveText").textContent = "Ableton no conectado"; }
+    if (s.live) { live.classList.add("on"); setText("#liveText", `Ableton ${s.live.live}`); }
+    else { live.classList.remove("on"); setText("#liveText", "Ableton no conectado"); }
     renderConnection(s);
     if ($("#go").dataset.state === "idle") setGo("idle");
     if (!S.settings) { applySettings(s.settings, s.mem); setTheme(s.mem.ui_theme || "glass"); }
-    $("#appVersion").textContent = s.app_version ? `BeatSync ${s.app_version}` : "";
+    setText("#appVersion", s.app_version ? `BeatSync ${s.app_version}` : "");
     $("#uninstallBtn").hidden = !s.can_uninstall;
     if (!$("#key").options.length) $("#key").innerHTML = keyOptions(s.keys);
     if (!$("#profiles").children.length) renderProfiles(s.profiles, s.mem.autotune_profile);
@@ -937,19 +941,19 @@ function renderConnection(s) {
   if (!s.live || stale) {
     ob.hidden = false; $("#session").hidden = true;
     if (stale) {
-      $("#onboardTitle").textContent = "Reiniciá Ableton";
-      $("#onboardSteps").innerHTML = sc.error
+      setText("#onboardTitle", "Reiniciá Ableton");
+      setHTML("#onboardSteps", sc.error
         ? `<li>No pude actualizar el script de Ableton: ${sc.error}</li>`
-        : `<li>BeatSync actualizó su script en Ableton (de la versión ${s.live.version} a la ${sc.bundled}). Cerrá Ableton y abrilo de nuevo.</li>`;
+        : `<li>BeatSync actualizó su script en Ableton (de la versión ${s.live.version} a la ${sc.bundled}). Cerrá Ableton y abrilo de nuevo.</li>`);
     } else {
-      $("#onboardTitle").textContent = "Conectá BeatSync con Ableton";
-      $("#onboardSteps").innerHTML = `<li>Abrí <b>Ableton Live 12</b>. Si ya estaba abierto, cerralo y abrilo de nuevo.</li>
+      setText("#onboardTitle", "Conectá BeatSync con Ableton");
+      setHTML("#onboardSteps", `<li>Abrí <b>Ableton Live 12</b>. Si ya estaba abierto, cerralo y abrilo de nuevo.</li>
         <li>Andá a <b>Preferencias</b>, pestaña <b>Link, Tempo y MIDI</b>.</li>
-        <li>En <b>Control Surface</b> elegí <b>BeatSync</b>, con Input y Output en None.</li>`;
+        <li>En <b>Control Surface</b> elegí <b>BeatSync</b>, con Input y Output en None.</li>`);
     }
-    $("#onboardFoot").textContent = sc.error ? `No pude instalar el script en Ableton: ${sc.error}`
+    setText("#onboardFoot", sc.error ? `No pude instalar el script en Ableton: ${sc.error}`
       : sc.installed ? `El script de BeatSync ya está instalado en tu User Library de Ableton.`
-      : sc.ableton_found === false ? "No encontré la User Library de Ableton. ¿Está instalado Ableton Live?" : "";
+      : sc.ableton_found === false ? "No encontré la User Library de Ableton. ¿Está instalado Ableton Live?" : "");
     return;
   }
   ob.hidden = true;
@@ -975,12 +979,12 @@ function renderSession(se) {
     else if (!x.native) { items.push({ cls: "miss", label: `Envío ${label} vacío` }); missing.push(`el ${label} en su envío`); }
     else items.push({ cls: "ok", label: `Envío ${label}` });
   }
-  $("#chips").innerHTML = items.map(i => `<span class="chip ${i.cls}" ${i.title ? `title="${i.title}"` : ""}><i></i>${i.label}</span>`).join("");
+  setHTML("#chips", items.map(i => `<span class="chip ${i.cls}" ${i.title ? `title="${i.title}"` : ""}><i></i>${i.label}</span>`).join(""));
   const m = $("#missing");
   if (missing.length) {
     m.hidden = false;
     const list = missing.length > 1 ? missing.slice(0, -1).join(", ") + " y " + missing.at(-1) : missing[0];
-    $("#missingText").textContent = `Falta ${list}.`;
+    setText("#missingText", `Falta ${list}.`);
   } else m.hidden = true;
 }
 $("#recheck").onclick = () => api("/api/session/check", {}).then(se => { S.status && (S.status.session = se); renderSession(se); toast("Sesión revisada"); }).catch(e => toast(e.message, true));
@@ -1021,7 +1025,7 @@ function setBusy(stage, msg, progress) {
 }
 async function pollJob() {
   let j;
-  try { j = await api("/api/job"); } catch { return; }
+  try { j = await api(S.handledJob ? `/api/job?seen=${S.handledJob}` : "/api/job"); } catch { return; }
   if (!j.id) return;
   if (!j.done) {
     if (j.kind === "send") setGo("busy", null, j.progress);
@@ -1302,7 +1306,7 @@ function setGo(state, text, progress) {
   b.dataset.state = state;
   const labels = { idle: live ? "Preparar Ableton" : "Conectá Ableton para preparar", busy: "Preparando Ableton…",
                    done: "Listo para grabar", error: "No se pudo preparar" };
-  $("#goLabel").textContent = text || labels[state];
+  setText("#goLabel", text || labels[state]);
   b.disabled = state === "busy" || (state === "idle" && !live);
   b.setAttribute("aria-busy", String(state === "busy"));
   b.classList.toggle("indet", state === "busy" && progress == null);

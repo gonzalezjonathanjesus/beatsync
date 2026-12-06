@@ -14,9 +14,9 @@ import math
 import os
 import re
 import subprocess
+import threading
 
 import numpy as np
-from scipy.io import wavfile
 
 from audio_analysis import find_ffmpeg
 from paths import NO_WINDOW
@@ -70,6 +70,9 @@ def render(path: str, trim_s: float, out_path: str, fade_ms: float = 0.0) -> str
         if proc.returncode != 0:
             raise RuntimeError("ffmpeg no pudo recortar el beat: " + proc.stderr[-300:])
         return out_path
+    from audio_analysis import ensure_scipy
+    ensure_scipy()
+    from scipy.io import wavfile
     sr, data = wavfile.read(path)                         # sin ffmpeg: solo WAV
     data = data[int(round(trim_s * sr)):].copy()
     if fade_ms > 0:
@@ -118,6 +121,32 @@ def to_flac(path: str, out_path: str) -> str:
     return out_path
 
 
+_conv_locks: dict[str, threading.Lock] = {}
+_conv_guard = threading.Lock()
+
+
+def ensure_flac(path: str) -> str:
+    """La versión FLAC de un MP3/M4A, haciéndola si falta. Si ya se está haciendo en segundo plano,
+    espera a que termine en vez de convertir dos veces."""
+    out = converted_path(path)
+    with _conv_guard:
+        lock = _conv_locks.setdefault(out, threading.Lock())
+    with lock:
+        if not os.path.exists(out):
+            to_flac(path, out)
+    return out
+
+
+def prepare_async(path: str):
+    """Empieza a convertir a FLAC apenas se analiza el beat, así "Preparar Ableton" no espera."""
+    def run():
+        try:
+            ensure_flac(path)
+        except Exception:
+            pass                 # si falla, se reintenta (y se avisa) al preparar Ableton
+    threading.Thread(target=run, daemon=True).start()
+
+
 def make_aligned(path: str, first_sound_s: float, downbeat_s: float, bpm: float,
                  cut_intro: bool = False) -> tuple[str, dict]:
     """Devuelve (archivo que usa Ableton, plan). NO crea copias del beat.
@@ -130,8 +159,6 @@ def make_aligned(path: str, first_sound_s: float, downbeat_s: float, bpm: float,
     p = plan(first_sound_s, downbeat_s, bpm, cut_intro=cut_intro)
     if path.lower().endswith(LOSSLESS):
         return path, p
-    out = converted_path(path)
-    if not os.path.exists(out):
-        to_flac(path, out)
+    out = ensure_flac(path)
     p["converted"] = True
     return out, p
