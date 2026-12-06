@@ -172,8 +172,11 @@ def run(initial=None):
         webview = None
 
     if webview is not None:
-        window = webview.create_window(TITLE, url, width=SIZE[0], height=SIZE[1], min_size=(460, 640),
-                                       background_color=_window_color())
+        import translucency
+        glass = st.load().get("ui_theme", "glass") != "classic"
+        extra = {"background_color": _window_color(), **translucency.window_kwargs(glass)}
+        backend.translucent = bool(glass and translucency.mode())     # el HTML se sirve ya transparente
+        window = webview.create_window(TITLE, url, width=SIZE[0], height=SIZE[1], min_size=(460, 640), **extra)
         backend.native = window
 
         def on_drop(e):
@@ -189,6 +192,9 @@ def run(initial=None):
 
         def bind(win):
             _win_set_icon()
+            if backend.translucent and not translucency.apply(win):
+                backend.translucent = False                                 # plan B: el fondo propio de la interfaz
+                win.evaluate_js("document.documentElement.classList.remove('translucent')")
             win.dom.document.events.dragover += DOMEventHandler(lambda e: None, True, True, debounce=500)
             win.dom.document.events.drop += DOMEventHandler(on_drop, True, True)
 

@@ -62,6 +62,7 @@ class Backend:
         self.beat: dict | None = None          # beat actual (análisis + ruta)
         self.live = None                       # último ping a Ableton
         self.native = None                     # ventana de pywebview (para diálogos nativos)
+        self.translucent = False               # la ventana deja ver el escritorio (Acrylic / vibrancy)
         self.session = None                    # inventario de la sesión de Ableton
         self.session_at = 0.0
         try:
@@ -437,7 +438,8 @@ class Handler(BaseHTTPRequestHandler):
                 with open(os.path.join(UI_DIR, "index.html"), "rb") as f:
                     data = f.read()
                 if st.load().get("ui_theme", "glass") != "classic":   # sin parpadeo del diseño clásico al abrir
-                    data = data.replace(b'<html lang="es">', b'<html lang="es" class="glass">', 1)
+                    cls = b"glass translucent" if getattr(b, "translucent", False) else b"glass"
+                    data = data.replace(b'<html lang="es">', b'<html lang="es" class="' + cls + b'">', 1)
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Cache-Control", "no-store")

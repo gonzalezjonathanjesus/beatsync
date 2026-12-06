@@ -1,5 +1,11 @@
 # Cambios
 
+## 4.2.0-beta.2
+
+- La ventana es translúcida de verdad: se ve Ableton y el escritorio desenfocados detrás de BeatSync (Acrylic en Windows 11, vibrancy en Mac).
+- Menos cajas: el vidrio queda solo en las áreas clave (tarjeta del beat, campo del link, selector de autotune y botón principal); el resto flota sobre el fondo.
+- En Windows 10, o si el sistema no lo permite, se usa el fondo propio de la versión anterior.
+
 ## 4.2.0-beta.1
 
 - Diseño nuevo "Glass" (en prueba): paneles de vidrio translúcido al estilo de macOS e iOS.

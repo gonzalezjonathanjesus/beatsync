@@ -279,14 +279,14 @@
   html.glass .ambient canvas.on { opacity: .5; }
 
   /* receta del vidrio */
-  html.glass .glass-panel, html.glass .onboard, html.glass .session, html.glass .intake, html.glass .card,
-  html.glass .fx, html.glass .report.show, html.glass .sheet, html.glass .toast, html.glass header {
+  /* vidrio solo en las áreas clave; el resto flota sobre el fondo */
+  html.glass .onboard, html.glass .card, html.glass .toast {
     background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
     box-shadow: var(--rim), var(--lift); border: 0; }
 
   /* cabecera: barra flotante */
   html.glass .app { padding-top: 16px; }
-  html.glass header { position: sticky; top: 12px; z-index: 10; padding: 7px 7px 7px 18px; border-radius: 999px; margin-bottom: 18px; }
+  html.glass header { padding: 2px 0 0 4px; margin-bottom: 20px; }
   html.glass .wordmark { font: 600 19px/1 var(--ui); letter-spacing: -.02em; }
   html.glass .wordmark b { color: var(--text); font-weight: 600; opacity: .55; }
   html.glass .live { font-size: 12.5px; }
@@ -297,7 +297,8 @@
   html.glass .icon-btn:hover { background: rgba(255,255,255,.16); border-color: transparent; }
 
   /* paneles de conexión y sesión */
-  html.glass .onboard, html.glass .session { border-radius: 24px; padding: 16px 18px; margin: 0 0 14px; }
+  html.glass .onboard { border-radius: 24px; padding: 16px 18px; margin: 0 0 16px; }
+  html.glass .session { margin: 0 0 18px; padding: 0 2px; }
   html.glass .onboard .foot { color: var(--faint); }
   html.glass .session .head span { color: var(--muted); }
   html.glass .chip { padding: 5px 11px 5px 9px; border-radius: 999px; background: rgba(255,255,255,.07); font-size: 13px; color: var(--muted); }
@@ -310,7 +311,11 @@
   html.glass .notice { background: rgba(0,0,0,.2); border-radius: 14px; border-left: 0; box-shadow: inset 3px 0 0 var(--warn); }
 
   /* entrada */
-  html.glass .intake { border-radius: 30px; }
+  html.glass .intake { border-radius: 30px; background: none; box-shadow: none; }
+  html.glass .intake:not(.compact) { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.16); }
+  html.glass .intake:not(.compact):hover { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.3); }
+  html.glass .intake.compact .slot { padding-left: 4px; }
+  html.glass .intake.compact .linkrow { padding: 0 0 6px; }
   html.glass .intake::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
     background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 30%), rgba(255,255,255,.13), transparent 60%); transition: opacity .3s; }
   html.glass .intake:hover::before { opacity: 1; }
@@ -330,7 +335,7 @@
   html.glass .btn:hover { background: rgba(255,255,255,.2); }
   html.glass .btn:active, html.glass .go:active, html.glass .seg button:active { transform: scale(.96); }
   html.glass .btn.primary { background: rgba(255,255,255,.92); color: #111; border: 0; }
-  html.glass .progress { left: 26px; right: 26px; bottom: 6px; height: 3px; border-radius: 3px; background: rgba(255,255,255,.08); }
+  html.glass .progress { left: 30px; right: 30px; bottom: 4px; height: 3px; border-radius: 3px; background: rgba(255,255,255,.08); }
   html.glass .progress i { background: #fff; border-radius: 3px; box-shadow: 0 0 10px rgba(255,255,255,.6); }
   html.glass .dropveil { border: 0; border-radius: 34px; background: rgba(255,255,255,.08); -webkit-backdrop-filter: blur(24px) saturate(180%);
     backdrop-filter: blur(24px) saturate(180%); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.5), inset 0 1px 0 rgba(255,255,255,.5); font: 600 22px var(--ui); }
@@ -370,9 +375,9 @@
   html:not(.glass) .seg .thumb { display: none; }
 
   /* lista de qué preparar: al estilo de una lista de Ajustes, con interruptores */
-  html.glass .fx { border-radius: 26px; }
-  html.glass .fx button { grid-template-columns: 1fr auto 44px; padding: 13px 16px 13px 20px; border-top: 1px solid rgba(255,255,255,.07); color: var(--muted); }
-  html.glass .fx button:hover { background: rgba(255,255,255,.04); }
+  html.glass .fx { border-radius: 0; background: none; box-shadow: none; overflow: visible; }
+  html.glass .fx button { grid-template-columns: 1fr auto 44px; padding: 12px 4px 12px 6px; border-top: 1px solid rgba(255,255,255,.09); color: var(--muted); }
+  html.glass .fx button:hover { background: none; }
   html.glass .fx button::before { display: none; }
   html.glass .fx button::after { content: ""; justify-self: end; width: 42px; height: 25px; border-radius: 999px; background: rgba(120,120,128,.36);
     box-shadow: inset 0 0 0 1px rgba(255,255,255,.06);
@@ -394,7 +399,7 @@
   html.glass .go:disabled { filter: grayscale(.7) brightness(.6); }
 
   /* resultado */
-  html.glass .report.show { border-radius: 24px; padding: 16px 18px; }
+  html.glass .report.show { padding: 0 6px; }
   html.glass .report li { border-top-color: rgba(255,255,255,.07); }
 
   /* hojas (carpeta y ajustes) */
@@ -424,10 +429,23 @@
   html.glass .toast { border-radius: 999px; padding: 11px 20px; background: rgba(40,40,44,.6); }
   html.glass .toast.err { border-left: 0; box-shadow: var(--rim), var(--lift), inset 0 0 0 1.5px var(--warn); }
 
+  /* ventana translúcida de verdad (Acrylic en Windows 11, vibrancy en Mac): el fondo es el escritorio,
+     con un velo oscuro para que el texto se lea y un toque del color de la tonalidad */
+  html.glass.translucent, html.glass.translucent body { background: transparent; }
+  html.glass.translucent .ambient {
+    background:
+      radial-gradient(90vmax 60vmax at 0% -10%, hsl(var(--hue) 85% 55% / .16), transparent 60%),
+      radial-gradient(70vmax 50vmax at 110% 110%, hsl(calc(var(--hue) - 26) 75% 45% / .08), transparent 60%),
+      rgba(10, 10, 14, .04); }
+  html.glass.translucent .slot h1, html.glass.translucent .bpm input, html.glass.translucent .key select,
+  html.glass.translucent .wordmark { text-shadow: 0 1px 12px rgba(0,0,0,.35); }
+  html.glass.translucent .ambient::after, html.glass.translucent .ambient canvas { display: none; }
+  html.glass.translucent .card { background: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.035)); }
+
   /* "Reducir transparencia" del sistema: vidrio más opaco */
   @media (prefers-reduced-transparency: reduce) {
-    html.glass .glass-panel, html.glass .onboard, html.glass .session, html.glass .intake, html.glass .card, html.glass .fx,
-    html.glass .report.show, html.glass header, html.glass .toast { background: rgba(40,40,46,.94); }
+    html.glass .onboard, html.glass .card, html.glass .toast { background: rgba(40,40,46,.94); }
+    html.glass.translucent .ambient { background: #141418; }
     html.glass .sheet { background: #2c2c30; }
   }
 </style>
