@@ -1,5 +1,13 @@
 # Cambios
 
+## 4.2.0-beta.3
+
+- El amarillo de BeatSync es el acento de todo: interruptores, menús, selecciones, bordes de foco y el "Sync" del logo. El verde queda solo para estados (Ableton conectado, pista encontrada).
+- Menús desplegables propios en vidrio, con tilde amarilla en la opción elegida (Windows; en Mac, el menú del sistema).
+- Ventana sin foco: gris oscuro en vez del gris claro de Windows.
+- Ajustes más legibles: panel más opaco y la pantalla de atrás más oscura y desenfocada.
+- Más aire en la zona del link ("Otro beat") y espaciado consistente en toda la interfaz.
+
 ## 4.2.0-beta.2
 
 - La ventana es translúcida de verdad: se ve Ableton y el escritorio desenfocados detrás de BeatSync (Acrylic en Windows 11, vibrancy en Mac).

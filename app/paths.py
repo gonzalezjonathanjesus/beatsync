@@ -12,7 +12,7 @@ import os
 import sys
 
 APP_NAME = "BeatSync"
-VERSION = "4.2.0-beta.2"
+VERSION = "4.2.0-beta.3"
 FROZEN = bool(getattr(sys, "frozen", False))
 HERE = os.path.dirname(os.path.abspath(__file__))
 

@@ -1,6 +1,6 @@
 @echo off
 REM ===========================================================
-REM  Genera dist\BeatSync-Setup-4.2.0-beta.2.exe (el instalador para compartir).
+REM  Genera dist\BeatSync-Setup-4.2.0-beta.3.exe (el instalador para compartir).
 REM  Doble clic y esperar. Tarda unos minutos la primera vez.
 REM ===========================================================
 setlocal
@@ -38,7 +38,7 @@ if not defined ISCC (
 if not defined ISCC (echo No encontre Inno Setup. Instalalo desde jrsoftware.org y volve a correr esto. & if not defined CI pause & exit /b 1)
 
 echo [5/5] Creando el instalador...
-set SETUP=BeatSync-Setup-4.2.0-beta.2.exe
+set SETUP=BeatSync-Setup-4.2.0-beta.3.exe
 set OUT=%TEMP%\BeatSyncSetupBuild
 set LOG=%ROOT%\dist\ultimo_build.log
 if exist "dist\%SETUP%" del /f /q "dist\%SETUP%"
