@@ -160,7 +160,31 @@
   .fx button[aria-pressed="true"]::before { background: var(--ok); box-shadow: 0 0 7px var(--ok); }
   .fx button[aria-pressed="true"] small { color: var(--muted); }
 
-  .go { margin-top: 28px; width: 100%; border: 0; border-radius: 10px; padding: 15px; background: var(--amber); color: #231d10;
+  /* botón principal: flota abajo mientras hay contenido debajo (sticky), y al final vuelve a su lugar */
+  .dock { position: sticky; bottom: 0; z-index: 6; margin-top: 26px; padding: 12px 0 16px; }
+  .dock::before { content: ""; position: absolute; left: -24px; right: -24px; top: -28px; bottom: 0; pointer-events: none;
+    opacity: 0; transition: opacity .3s ease; background: linear-gradient(to top, var(--base) 45%, transparent); }
+  .dock.floating::before { opacity: 1; }
+  .go { display: flex; align-items: center; justify-content: center; gap: 10px; position: relative; overflow: hidden; }
+  .go-label { position: relative; }
+  .go-fill { position: absolute; inset: 0; width: calc(var(--p, 0) * 100%); background: rgba(255,255,255,.28); transition: width .4s ease; pointer-events: none; }
+  .go.indet .go-fill { width: 35%; animation: gosweep 1.3s ease-in-out infinite; }
+  @keyframes gosweep { from { transform: translateX(-110%); } to { transform: translateX(300%); } }
+  .go-ic { position: relative; flex: none; width: 0; height: 18px; transition: width .25s ease; }
+  .go[data-state="busy"] .go-ic, .go[data-state="done"] .go-ic, .go[data-state="error"] .go-ic { width: 18px; }
+  .go[data-state="busy"] .go-ic { border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; opacity: .8; animation: gospin .8s linear infinite; }
+  .go[data-state="done"] .go-ic, .go[data-state="error"] .go-ic { background: currentColor; }
+  .go[data-state="done"] .go-ic { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M4 9.5l3.2 3.2L14 5.8' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+                                  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M4 9.5l3.2 3.2L14 5.8' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+                                  animation: gopop .45s cubic-bezier(.32,1.45,.5,1); }
+  .go[data-state="error"] .go-ic { -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M9 4.5v5.5M9 13.2v.1' fill='none' stroke='black' stroke-width='2.3' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;
+                                   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M9 4.5v5.5M9 13.2v.1' fill='none' stroke='black' stroke-width='2.3' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat; }
+  .go[data-state="error"] { animation: goshake .42s ease; }
+  .go[data-state="busy"] { cursor: progress; }
+  @keyframes gospin { to { transform: rotate(360deg); } }
+  @keyframes gopop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes goshake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+  .go { margin-top: 0; width: 100%; border: 0; border-radius: 10px; padding: 15px; background: var(--amber); color: #231d10;
         font-weight: 600; font-size: 16px; box-shadow: 0 1px 0 #ffffff40 inset, 0 6px 18px -8px #f0b03f99; }
   .go:hover { filter: brightness(1.05); }
   .go:disabled { filter: saturate(.3) brightness(.7); cursor: default; }
@@ -408,14 +432,29 @@
   html.glass .fx button[aria-pressed="true"] small { color: var(--muted); }
 
   /* acción principal: vidrio teñido de ámbar, con la luz siguiendo al puntero */
-  html.glass .go { position: relative; overflow: hidden; margin-top: 26px; border-radius: 999px; padding: 17px; font: 600 17px var(--ui); letter-spacing: -.01em;
+  html.glass .dock { margin-top: 22px; padding: 14px 0 18px; }
+  /* desenfoque progresivo detrás del botón cuando flota (como las barras de Liquid Glass) */
+  html.glass .dock::before { left: -20px; right: -20px; top: -34px; background: linear-gradient(to top, rgba(8,8,12,.55), rgba(8,8,12,0));
+    -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%);
+    -webkit-mask: linear-gradient(to top, #000 55%, transparent); mask: linear-gradient(to top, #000 55%, transparent); }
+  html.glass .dock.floating .go { box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 -2px 6px rgba(160,80,0,.25),
+    0 18px 40px -12px rgba(255,170,40,.65), 0 10px 30px -8px rgba(0,0,0,.6); }
+  html.glass .go { position: relative; overflow: hidden; margin-top: 0; border-radius: 999px; padding: 17px; font: 600 17px var(--ui); letter-spacing: -.01em;
     color: #2a1a00; background: linear-gradient(180deg, #ffd27a, #ffab2e);
     box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 -2px 6px rgba(160,80,0,.25), 0 14px 34px -12px rgba(255,170,40,.7);
     transition: transform .3s var(--spring), filter .2s; }
   html.glass .go::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
     background: radial-gradient(160px circle at var(--mx, 50%) var(--my, 0%), rgba(255,255,255,.55), transparent 65%); mix-blend-mode: soft-light; }
   html.glass .go:hover { filter: brightness(1.04); }
-  html.glass .go:disabled { filter: grayscale(.7) brightness(.6); }
+  html.glass .go:disabled { filter: none; }
+  /* sin Ableton: vidrio neutro, apagado */
+  html.glass .go[data-state="idle"]:disabled { color: var(--muted); background: rgba(255,255,255,.08); cursor: default;
+    box-shadow: var(--rim); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
+  html.glass .go[data-state="idle"]:disabled::after { display: none; }
+  html.glass .go[data-state="busy"] { background: linear-gradient(180deg, #f5c86e, #eda334); }
+  html.glass .go[data-state="done"] { background: linear-gradient(180deg, #ffe2a8, #ffc65e); }
+  html.glass .go[data-state="error"] { color: #3a0b05; background: linear-gradient(180deg, #ffb09f, #ff7a66);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 14px 34px -12px rgba(255,110,90,.7); }
 
   /* resultado */
   html.glass .report.show { padding: 0 6px; }
@@ -658,7 +697,10 @@
       </div>
     </div>
 
-    <button class="go" id="go">Preparar Ableton</button>
+    <div class="dock" id="dock">
+      <button class="go" id="go" data-state="idle"><span class="go-fill" aria-hidden="true"></span><span class="go-ic" aria-hidden="true"></span><span class="go-label" id="goLabel">Preparar Ableton</span></button>
+    </div>
+    <div id="dockEnd" aria-hidden="true"></div>
 
     <section class="report" id="report">
       <h3><span class="led"></span><span id="reportTitle"></span></h3>
@@ -877,6 +919,7 @@ async function refreshStatus() {
     if (s.live) { live.classList.add("on"); $("#liveText").textContent = `Ableton ${s.live.live}`; }
     else { live.classList.remove("on"); $("#liveText").textContent = "Ableton no conectado"; }
     renderConnection(s);
+    if ($("#go").dataset.state === "idle") setGo("idle");
     if (!S.settings) { applySettings(s.settings, s.mem); setTheme(s.mem.ui_theme || "glass"); }
     $("#appVersion").textContent = s.app_version ? `BeatSync ${s.app_version}` : "";
     $("#uninstallBtn").hidden = !s.can_uninstall;
@@ -976,10 +1019,18 @@ async function pollJob() {
   let j;
   try { j = await api("/api/job"); } catch { return; }
   if (!j.id) return;
-  if (!j.done) { setBusy(j.stage, j.message, j.progress); $("#go").disabled = j.kind === "send"; return; }
+  if (!j.done) {
+    if (j.kind === "send") setGo("busy", null, j.progress);
+    else { setBusy(j.stage, j.message, j.progress); $("#go").disabled = true; }
+    return;
+  }
   if (S.handledJob === j.id) return;
   S.handledJob = j.id;
-  setBusy(null); $("#go").disabled = false;
+  setBusy(null);
+  if (j.kind === "send") {
+    const w = j.result?.warnings?.length || 0;
+    j.error ? setGo("error") : setGo("done", w ? `Listo, con ${w} ${w === 1 ? "aviso" : "avisos"}` : null);
+  } else setGo("idle");
   if (j.error) { restoreSlot(); toast(j.error, true); return; }
   if (j.kind === "analyze" || j.kind === "download") {
     showBeat(j.result);
@@ -1237,16 +1288,35 @@ function drawWave() {
 }
 window.addEventListener("resize", drawWave);
 
+/* ---------- botón principal flotante: estados ---------- */
+// idle (listo), busy (preparando, con progreso), done (listo para grabar), error; sin Ableton queda desactivado
+function setGo(state, text, progress) {
+  const b = $("#go"), live = !!S.status?.live;
+  clearTimeout(setGo.t);
+  b.dataset.state = state;
+  const labels = { idle: live ? "Preparar Ableton" : "Conectá Ableton para preparar", busy: "Preparando Ableton…",
+                   done: "Listo para grabar", error: "No se pudo preparar" };
+  $("#goLabel").textContent = text || labels[state];
+  b.disabled = state === "busy" || (state === "idle" && !live);
+  b.setAttribute("aria-busy", String(state === "busy"));
+  b.classList.toggle("indet", state === "busy" && progress == null);
+  b.style.setProperty("--p", state === "busy" && progress != null ? progress : 0);
+  if (state === "done" || state === "error") setGo.t = setTimeout(() => setGo("idle"), state === "done" ? 2800 : 3400);
+}
+// el botón flota abajo mientras hay contenido debajo; al final de la página vuelve a su lugar
+new IntersectionObserver(([e]) => $("#dock").classList.toggle("floating", !e.isIntersecting && e.boundingClientRect.top > 0))
+  .observe($("#dockEnd"));
+
 /* ---------- enviar ---------- */
 async function send() {
   if (!S.beat) return;
   const bpm = parseFloat($("#bpm").value);
   if (!(bpm > 20)) { toast("Revisá el BPM.", true); return; }
-  $("#go").disabled = true;
+  setGo("busy");
   try {
     await api("/api/send", { bpm, key: $("#key").value, downbeat: S.downbeat, profile: S.profile, toggles: S.toggles });
     pollJob();
-  } catch (e) { $("#go").disabled = false; toast(e.message, true); }
+  } catch (e) { setGo("error"); toast(e.message, true); }
 }
 $("#go").onclick = send;
 function showReport(r) {
