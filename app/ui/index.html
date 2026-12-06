@@ -319,6 +319,7 @@
 
   /* cabecera: barra flotante */
   html.glass .app { padding: 18px 20px 32px; }
+  html.glass .app:has(.beat.show) { padding-bottom: 0; }    /* con beat, el aire de abajo lo da el botón (igual flotando que al final) */
   html.glass header { padding: 0 2px 0 4px; margin-bottom: 22px; }
   html.glass .wordmark { font: 700 20px/1 var(--ui); letter-spacing: -.025em; }
   html.glass .wordmark b { color: var(--amber); font-weight: 700; }
@@ -459,7 +460,7 @@
     box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 14px 34px -12px rgba(255,110,90,.7); }
 
   /* resultado */
-  html.glass .report.show { padding: 0 6px; }
+  html.glass .report.show { padding: 0 6px; margin: 4px 0 0; padding-bottom: 24px; }
   html.glass .report li { border-top-color: rgba(255,255,255,.07); }
 
   /* hojas (carpeta y ajustes) */
