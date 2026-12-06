@@ -1144,6 +1144,7 @@ function showBeat(b) {
   $("#gridHint").style.display = b.grid_confidence < 0.25 ? "block" : "none";
   $("#report").classList.remove("show");
   restoreSlot(); markDetected(b.key); updateKeyMeta(); updateFx(); drawWave(); setHue(b.key); drawAmbient(); requestAnimationFrame(placeThumb);
+  requestAnimationFrame(updateDock);
 }
 const fmt = n => (Math.round(n * 100) / 100).toString();
 /* escalas: dos bloques (Menor / Mayor) con las 12 notas y su número Camelot.
@@ -1309,11 +1310,15 @@ function setGo(state, text, progress) {
   if (state === "done" || state === "error") setGo.t = setTimeout(() => setGo("idle"), state === "done" ? 2800 : 3400);
 }
 // el botón flota abajo mientras hay contenido debajo; al final de la página vuelve a su lugar
-new IntersectionObserver(([e]) => {
-  const floating = !e.isIntersecting && e.boundingClientRect.top > 0 && $("#beat").classList.contains("show");
+function updateDock() {
+  const end = $("#dockEnd").getBoundingClientRect();
+  const floating = $("#beat").classList.contains("show") && end.top > innerHeight + 2;   // al final, #dockEnd queda justo en el borde
   $("#dock").classList.toggle("floating", floating);
   document.documentElement.classList.toggle("dock-floating", floating);
-}).observe($("#dockEnd"));
+}
+addEventListener("scroll", updateDock, { passive: true });
+addEventListener("resize", updateDock);
+new ResizeObserver(updateDock).observe(document.body);   // cambia el alto: aparece el beat, el reporte, etc.
 
 /* ---------- enviar ---------- */
 async function send() {
