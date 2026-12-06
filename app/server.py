@@ -450,6 +450,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(b.status())
             elif u.path == "/api/job":
                 self._json(b.job.to_dict() if b.job else {})
+            elif u.path == "/api/clipboard":
+                import clipboard
+                self._json({"text": clipboard.get_text()})
             elif u.path == "/api/fx":
                 bpm = float(parse_qs(u.query).get("bpm", ["120"])[0])
                 self._json(b.fx_preview(bpm))
@@ -490,6 +493,9 @@ class Handler(BaseHTTPRequestHandler):
                 import cleanup
                 f = cleanup.scan()
                 self._json({"count": f["count"], "bytes": f["bytes"]})
+            elif u.path == "/api/clipboard":
+                import clipboard
+                self._json({"ok": clipboard.set_text(str(data.get("text", "")))})
             elif u.path == "/api/uninstall":
                 res = uninstall.run(bool(data.get("remove_settings")))
                 self._json(res)

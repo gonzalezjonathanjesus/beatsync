@@ -382,12 +382,11 @@
   html.glass .group > label { padding-left: 8px; margin-bottom: 10px; font-size: 13px; font-weight: 600; }
   html.glass .seg { position: relative; padding: 4px; border-radius: 999px; background: rgba(0,0,0,.22);
     box-shadow: inset 0 1px 2px rgba(0,0,0,.4), inset 0 0 0 1px rgba(255,255,255,.06); }
-  html.glass .seg .thumb { position: absolute; top: 4px; bottom: 4px; left: 0; width: 0; border-radius: 999px;
-    background: linear-gradient(180deg, rgba(255,196,100,.30), rgba(255,170,40,.16));
-    box-shadow: inset 0 1px 0 rgba(255,230,180,.45), inset 0 0 0 1px rgba(255,184,74,.35), 0 4px 14px -4px rgba(0,0,0,.5); transition: transform .45s var(--spring), width .45s var(--spring); pointer-events: none; }
+  html.glass .seg .thumb { position: absolute; top: 4px; bottom: 4px; left: 0; width: 0; border-radius: 999px; background: var(--glass-strong);
+    box-shadow: var(--rim), 0 4px 14px -4px rgba(0,0,0,.5); transition: transform .45s var(--spring), width .45s var(--spring); pointer-events: none; }
   html.glass .seg button { position: relative; z-index: 1; border-radius: 999px; font-weight: 500; transition: color .2s, transform .25s var(--spring); }
   html.glass .seg button { padding: 10px 6px; }
-  html.glass .seg button[aria-pressed="true"] { background: none; box-shadow: none; color: #ffd796; font-weight: 600; }
+  html.glass .seg button[aria-pressed="true"] { background: none; box-shadow: none; color: var(--text); font-weight: 600; }
   html:not(.glass) .seg .thumb { display: none; }
 
   /* lista de qué preparar: al estilo de una lista de Ajustes, con interruptores */
@@ -444,6 +443,36 @@
   html.glass .check input, html.glass input[type=checkbox], html.glass input[type=range] { accent-color: var(--amber); }
   html.glass .out { background: rgba(0,0,0,.3); border-radius: 16px; }
 
+  /* barras de desplazamiento finas, redondeadas y en los grises de la app; en las hojas no pasan la curva de las esquinas */
+  html.glass ::-webkit-scrollbar { width: 14px; height: 14px; background: transparent; }
+  html.glass ::-webkit-scrollbar-track, html.glass ::-webkit-scrollbar-corner { background: transparent; }
+  html.glass ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+  html.glass ::-webkit-scrollbar-thumb { min-height: 44px; border-radius: 999px; border: 5px solid transparent; background-clip: padding-box;
+    background-color: rgba(255,255,255,.16); }
+  html.glass ::-webkit-scrollbar-thumb:hover { background-color: rgba(255,255,255,.3); }
+  html.glass ::-webkit-scrollbar-thumb:active { background-color: rgba(255,184,74,.55); }
+  html.glass .sheet::-webkit-scrollbar-track { margin: 36px 0; }
+  html.glass .out::-webkit-scrollbar-track, html.glass select::picker(select)::-webkit-scrollbar-track { margin: 14px 0; }
+
+  /* campos numéricos con flechas propias: cápsula oscura y chevrons claros (reemplazan las del navegador) */
+  .num { display: contents; }
+  .stepper { display: none; }
+  html.glass .num { display: inline-flex; align-items: center; gap: 6px; padding: 3px 3px 3px 12px; border-radius: 999px;
+    background: rgba(0,0,0,.24); box-shadow: inset 0 1px 2px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.07); transition: box-shadow .2s; }
+  html.glass .num:focus-within { box-shadow: inset 0 1px 2px rgba(0,0,0,.35), inset 0 0 0 1.5px var(--amber); }
+  html.glass .num input[type=number] { width: 3.4ch; padding: 4px 0; background: none; box-shadow: none; border: 0; outline: none;
+    text-align: right; font: 500 15px var(--ui); font-variant-numeric: tabular-nums; -moz-appearance: textfield; appearance: textfield; }
+  html.glass .num input[type=number]:focus { box-shadow: none; }
+  html.glass input[type=number]::-webkit-inner-spin-button, html.glass input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  html.glass .stepper { display: flex; flex-direction: column; gap: 2px; }
+  html.glass .stepper button { display: grid; place-items: center; width: 26px; height: 15px; padding: 0; border: 0; color: rgba(255,255,255,.85);
+    background: rgba(255,255,255,.09); transition: background .15s, color .15s, transform .2s var(--spring); }
+  html.glass .stepper button:first-child { border-radius: 11px 11px 4px 4px; }
+  html.glass .stepper button:last-child { border-radius: 4px 4px 11px 11px; }
+  html.glass .stepper button:hover { background: rgba(255,255,255,.18); color: #fff; }
+  html.glass .stepper button:active { transform: scale(.9); color: var(--amber); }
+  html.glass .stepper svg { width: 9px; height: 6px; }
+
   @supports (appearance: base-select) {
     html.glass select, html.glass select::picker(select) { appearance: base-select; }
     html.glass select::picker(select) { border: 0; border-radius: 18px; padding: 6px; margin-top: 6px; color: var(--text);
@@ -467,6 +496,21 @@
     html.glass .row select { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; padding: 7px 14px 7px 14px; }
     html.glass .row select::picker(select) { position-area: block-end span-inline-start; }
   }
+
+  /* menú del clic derecho (la ventana no trae el del navegador) */
+  .ctxmenu { position: fixed; z-index: 50; min-width: 190px; padding: 6px; border-radius: 12px; background: var(--surface); color: var(--text);
+    box-shadow: 0 14px 40px rgba(0,0,0,.55), inset 0 0 0 1px var(--line); display: flex; flex-direction: column; }
+  .ctxmenu button { display: flex; justify-content: space-between; gap: 24px; padding: 8px 12px; border: 0; border-radius: 8px; background: none;
+    text-align: left; font-size: 14px; color: inherit; }
+  .ctxmenu button:hover:not(:disabled), .ctxmenu button:focus-visible { background: var(--amber-dim); outline: none; }
+  .ctxmenu button:disabled { opacity: .35; cursor: default; }
+  .ctxmenu kbd { border: 0; padding: 0; color: var(--muted); font-size: 12.5px; background: none; box-shadow: none; }
+  .ctxmenu hr { border: 0; height: 1px; margin: 4px 8px; background: var(--line); }
+  html.glass .ctxmenu { border-radius: 16px; background: rgba(30,30,34,.9); -webkit-backdrop-filter: blur(40px) saturate(170%); backdrop-filter: blur(40px) saturate(170%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.16), inset 0 0 0 1px rgba(255,255,255,.07), 0 20px 48px -12px rgba(0,0,0,.75); }
+  html.glass .ctxmenu button { border-radius: 10px; font-size: 14.5px; }
+  html.glass .ctxmenu button:hover:not(:disabled), html.glass .ctxmenu button:focus-visible { background: var(--accent-soft); }
+  html.glass .ctxmenu button.strong { color: var(--amber); font-weight: 600; }
 
   html.glass .toast { border-radius: 999px; padding: 11px 20px; background: rgba(40,40,44,.6); }
   html.glass .toast.err { border-left: 0; box-shadow: var(--rim), var(--lift), inset 0 0 0 1.5px var(--warn); }
@@ -636,6 +680,14 @@
 </section>
 
 <div class="toast" id="toast"></div>
+<div class="ctxmenu" id="ctx" role="menu" hidden>
+  <button data-act="pasteGo" class="strong" role="menuitem">Pegar y bajar</button>
+  <button data-act="paste" role="menuitem">Pegar <kbd>Ctrl V</kbd></button>
+  <hr>
+  <button data-act="cut" role="menuitem">Cortar <kbd>Ctrl X</kbd></button>
+  <button data-act="copy" role="menuitem">Copiar <kbd>Ctrl C</kbd></button>
+  <button data-act="all" role="menuitem">Seleccionar todo <kbd>Ctrl A</kbd></button>
+</div>
 
 <script>
 const $ = s => document.querySelector(s);
@@ -722,6 +774,73 @@ function syncFocus() { document.documentElement.classList.toggle("inactive", !do
 addEventListener("blur", syncFocus); addEventListener("focus", syncFocus);
 document.addEventListener("visibilitychange", syncFocus);
 setInterval(syncFocus, 1000); syncFocus();
+
+
+/* ---------- menú del clic derecho en los campos de texto ---------- */
+const CTX = { el: null };
+const isMac = /Mac/.test(navigator.platform);
+if (isMac) document.querySelectorAll("#ctx kbd").forEach(k => k.textContent = k.textContent.replace("Ctrl ", "⌘"));
+function closeCtx() { $("#ctx").hidden = true; CTX.el = null; }
+document.addEventListener("contextmenu", e => {
+  const el = e.target.closest("input:not([type=checkbox]):not([type=range]), textarea");
+  e.preventDefault();
+  if (!el) { closeCtx(); return; }
+  CTX.el = el; el.focus();
+  const sel = el.selectionStart !== el.selectionEnd;
+  const m = $("#ctx");
+  m.querySelector('[data-act="pasteGo"]').hidden = el.id !== "link";
+  m.querySelector('[data-act="cut"]').disabled = !sel;
+  m.querySelector('[data-act="copy"]').disabled = !sel;
+  m.querySelector('[data-act="all"]').disabled = !el.value;
+  m.hidden = false;
+  const r = m.getBoundingClientRect();
+  m.style.left = Math.min(e.clientX, innerWidth - r.width - 8) + "px";
+  m.style.top = Math.min(e.clientY, innerHeight - r.height - 8) + "px";
+});
+function insertText(el, text) {
+  if (el.type === "number") { el.value = text.trim(); }
+  else el.setRangeText(text, el.selectionStart ?? el.value.length, el.selectionEnd ?? el.value.length, "end");
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+  if (el.type === "number") el.dispatchEvent(new Event("change", { bubbles: true }));
+}
+$("#ctx").onclick = async e => {
+  const b = e.target.closest("button"); if (!b || b.disabled) return;
+  const el = CTX.el; closeCtx(); if (!el) return;
+  el.focus();
+  const selected = el.value.slice(el.selectionStart ?? 0, el.selectionEnd ?? 0);
+  try {
+    if (b.dataset.act === "paste" || b.dataset.act === "pasteGo") {
+      const { text } = await api("/api/clipboard");
+      if (!text) { toast("El portapapeles está vacío"); return; }
+      if (b.dataset.act === "pasteGo") { el.value = text.trim().split("\n")[0]; submitSource(el.value); }
+      else insertText(el, el.type === "number" ? text : text.replace(/\r?\n/g, " "));
+    } else if (b.dataset.act === "copy" || b.dataset.act === "cut") {
+      await api("/api/clipboard", { text: selected });
+      if (b.dataset.act === "cut") insertText(el, "");
+    } else if (b.dataset.act === "all") el.select();
+  } catch (err) { toast(err.message, true); }
+};
+document.addEventListener("pointerdown", e => { if (!e.target.closest("#ctx")) closeCtx(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#ctx").hidden) { e.stopPropagation(); closeCtx(); } }, true);
+addEventListener("blur", closeCtx); addEventListener("resize", closeCtx);
+
+/* ---------- flechas propias de los campos numéricos (mantener apretado repite) ---------- */
+const CHEV = d => `<svg viewBox="0 0 9 6" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+document.querySelectorAll('#settingsSheet input[type=number]').forEach(inp => {
+  const wrap = document.createElement("span"); wrap.className = "num";
+  inp.replaceWith(wrap); wrap.append(inp);
+  const st = document.createElement("span"); st.className = "stepper";
+  st.innerHTML = `<button type="button" tabindex="-1" aria-label="Subir">${CHEV("M1 5l3.5-3.5L8 5")}</button>` +
+                 `<button type="button" tabindex="-1" aria-label="Bajar">${CHEV("M1 1l3.5 3.5L8 1")}</button>`;
+  wrap.append(st);
+  st.querySelectorAll("button").forEach((btn, i) => {
+    let t1, t2;
+    const step = () => { i ? inp.stepDown() : inp.stepUp(); inp.dispatchEvent(new Event("input", { bubbles: true })); };
+    const stop = () => { if (t1 === undefined) return; clearTimeout(t1); clearInterval(t2); t1 = undefined; inp.dispatchEvent(new Event("change", { bubbles: true })); };
+    btn.addEventListener("pointerdown", e => { e.preventDefault(); step(); t1 = setTimeout(() => t2 = setInterval(step, 70), 420); });
+    btn.addEventListener("pointerup", stop); btn.addEventListener("pointerleave", stop);
+  });
+});
 
 /* ---------- estado general ---------- */
 async function refreshStatus() {

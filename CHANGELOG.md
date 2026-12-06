@@ -1,5 +1,12 @@
 # Cambios
 
+## 4.2.0-beta.4
+
+- Clic derecho en los campos de texto: menú propio con Pegar y bajar, Pegar, Cortar, Copiar y Seleccionar todo.
+- Selector de autotune en vidrio neutro (sin el amarillo).
+- Barras de desplazamiento finas y redondeadas; en Ajustes no pasan la curva de las esquinas.
+- Campos numéricos con flechas propias integradas al campo (mantener apretado repite).
+
 ## 4.2.0-beta.3
 
 - El amarillo de BeatSync es el acento de todo: interruptores, menús, selecciones, bordes de foco y el "Sync" del logo. El verde queda solo para estados (Ableton conectado, pista encontrada).
