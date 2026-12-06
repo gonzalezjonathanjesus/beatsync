@@ -446,9 +446,11 @@ class Handler(BaseHTTPRequestHandler):
             if u.path in ("/", "/index.html"):
                 with open(os.path.join(UI_DIR, "index.html"), "rb") as f:
                     data = f.read()
-                if st.load().get("ui_theme", "glass") != "classic":   # sin parpadeo del diseño clásico al abrir
+                if st.load().get("ui_theme", "glass") == "classic":   # Sólida: el diseño Glass sin transparencias
+                    cls = b"glass solid"
+                else:
                     cls = b"glass translucent" if getattr(b, "translucent", False) else b"glass"
-                    data = data.replace(b'<html lang="es">', b'<html lang="es" class="' + cls + b'">', 1)
+                data = data.replace(b'<html lang="es">', b'<html lang="es" class="' + cls + b'">', 1)
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Cache-Control", "no-store")

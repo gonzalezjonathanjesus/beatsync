@@ -599,6 +599,33 @@
   html.glass.translucent.inactive .ambient::before { opacity: .62; }
   html.glass.translucent .card { background: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.035)); }
 
+
+  /* =====================================================================
+     Sólida: el mismo diseño Glass (botones, interruptores, menús, barras de
+     desplazamiento, flechas, botón flotante), pero con superficies opacas y
+     sin desenfoques ni mezclas: es lo que más le cuesta a la placa de video.
+     ===================================================================== */
+  html.glass.solid {
+    --glass: linear-gradient(180deg, #2a2a30, #212126);
+    --glass-strong: linear-gradient(180deg, #45454c, #37373d);
+    --blur: none;
+    --lift: 0 18px 40px -24px rgba(0,0,0,.8), 0 2px 6px -2px rgba(0,0,0,.3);
+  }
+  html.glass.solid .onboard, html.glass.solid .card, html.glass.solid .toast, html.glass.solid .intake.compact,
+  html.glass.solid .dropveil, html.glass.solid .bottomfade, html.glass.solid .scrim, html.glass.solid .sheet,
+  html.glass.solid .ctxmenu, html.glass.solid .go, html.glass.solid select::picker(select) {
+    -webkit-backdrop-filter: none; backdrop-filter: none; }
+  /* fondo: la luz del color de la tonalidad queda (son degradés fijos, no cuestan); sin grano ni onda desenfocada */
+  html.glass.solid .ambient::after, html.glass.solid .ambient canvas { display: none; }
+  html.glass.solid .card { background: linear-gradient(180deg, #2b2b31, #202025); }
+  html.glass.solid .toast { background: #2c2c31; }
+  html.glass.solid .dropveil { background: rgba(20,20,24,.92); }
+  html.glass.solid .bottomfade { background: linear-gradient(to top, rgba(8,8,11,.92), rgba(8,8,11,0)); }
+  html.glass.solid .scrim { background: rgba(0,0,0,.66); }
+  html.glass.solid .sheet { background: linear-gradient(180deg, #232327, #19191c); }
+  html.glass.solid .ctxmenu, html.glass.solid select::picker(select) { background: #232327; }
+  html.glass.solid .go[data-state="idle"]:disabled { background: #2a2a30; }
+
   /* "Reducir transparencia" del sistema: vidrio más opaco */
   @media (prefers-reduced-transparency: reduce) {
     html.glass .onboard, html.glass .card, html.glass .toast { background: rgba(40,40,46,.94); }
@@ -727,8 +754,8 @@
   <h2 id="settingsTitle">Ajustes</h2>
   <p class="sub">Se guardan al cambiarlos. <span id="appVersion"></span></p>
   <div class="rows">
-    <div class="row"><div><span>Apariencia</span><small>Glass es el diseño nuevo, en prueba</small></div>
-      <select id="sTheme"><option value="glass">Glass</option><option value="classic">Clásica</option></select></div>
+    <div class="row"><div><span>Apariencia</span><small>Sólida: el mismo diseño, sin transparencias (más liviana)</small></div>
+      <select id="sTheme"><option value="glass">Glass</option><option value="classic">Sólida (más liviana)</option></select></div>
     <div class="row"><div><span>Preparar Ableton apenas se analiza</span><small>Soltás el beat y no tenés que tocar nada más</small></div><label class="switch"><input type="checkbox" id="sSendOnDrop"><i></i></label></div>
     <div class="row"><div><span>Preguntar dónde guardar los links</span><small>Si lo apagás, usa la última carpeta</small></div><label class="switch"><input type="checkbox" id="sAsk"><i></i></label></div>
     <div class="row"><div><span>Compás donde cae el primer 1</span><small>1 alinea los compases del beat con los de Ableton; 2 deja un compás de pre-roll</small></div><input type="number" id="sStartBar" min="1" max="9"></div>
@@ -782,9 +809,14 @@ function toast(msg, err) {
 const esKey = k => { const [n, m] = k.split(" "); return `${NOTE_ES[n]} ${m === "minor" ? "menor" : "mayor"}`; };
 
 
-/* ---------- apariencia (Glass / Clásica) ---------- */
+/* ---------- apariencia (Glass / Sólida) ----------
+   "classic" es el nombre guardado de Sólida: el mismo diseño Glass sin transparencias ni desenfoques. */
+window.winTranslucent = document.documentElement.classList.contains("translucent");   // la ventana abrió transparente
 function setTheme(t, save) {
-  document.documentElement.classList.toggle("glass", t !== "classic");
+  const solid = t === "classic", root = document.documentElement;
+  root.classList.add("glass");
+  root.classList.toggle("solid", solid);
+  root.classList.toggle("translucent", window.winTranslucent && !solid);
   $("#sTheme").value = t === "classic" ? "classic" : "glass";
   if (save) api("/api/settings", { ui_theme: t }).catch(() => {});
   requestAnimationFrame(() => { placeThumb(); drawWave(); drawAmbient(); });
@@ -806,7 +838,7 @@ function setHue(k) { document.documentElement.style.setProperty("--hue", keyHue(
 // eco del beat: la forma de onda completa, enorme y desenfocada detrás del vidrio
 function drawAmbient() {
   const cv = $("#ambientWave"), b = S.beat;
-  if (!b || !document.documentElement.classList.contains("glass")) { cv.classList.remove("on"); return; }
+  if (!b || document.documentElement.classList.contains("solid")) { cv.classList.remove("on"); return; }
   const W = 900, H = 300; cv.width = W; cv.height = H;
   const g = cv.getContext("2d"), n = b.wave.length, hue = keyHue($("#key").value);
   const grad = g.createLinearGradient(0, 0, W, 0);

@@ -194,7 +194,7 @@ def run(initial=None):
             _win_set_icon()
             if backend.translucent and not translucency.apply(win):
                 backend.translucent = False                                 # plan B: el fondo propio de la interfaz
-                win.evaluate_js("document.documentElement.classList.remove('translucent')")
+                win.evaluate_js("window.winTranslucent = false; document.documentElement.classList.remove('translucent')")
             win.dom.document.events.dragover += DOMEventHandler(lambda e: None, True, True, debounce=500)
             win.dom.document.events.drop += DOMEventHandler(on_drop, True, True)
 
