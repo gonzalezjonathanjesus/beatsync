@@ -827,24 +827,16 @@ function setTheme(t, save) {
 }
 $("#sTheme").onchange = e => setTheme(e.target.value, true);
 
-// la luz de fondo toma el color de la tonalidad: cada número Camelot tiene su tono (relativas = mismo color)
-const PC = {C:0,"C#":1,D:2,"D#":3,E:4,F:5,"F#":6,G:7,"G#":8,A:9,"A#":10,B:11};
-function keyHue(k) {
-  if (!k) return 36;
-  const [n, m] = k.split(" "); let pc = PC[n]; if (pc === undefined) return 36;
-  if (m === "minor") pc = (pc + 3) % 12;              // relativa mayor
-  // círculo de quintas → rueda de colores curada (sin los verdes oliva que se ensucian); 8A/8B = ámbar
-  const PALETTE = [36, 20, 6, 345, 322, 298, 272, 248, 222, 200, 182, 164];
-  return PALETTE[(pc * 7) % 12];
-}
-function setHue(k) { document.documentElement.style.setProperty("--hue", keyHue(k)); }
+// la luz de fondo es siempre el ámbar de BeatSync (no cambia con la tonalidad): colores consistentes en toda la app
+const AMBER_HUE = 36;
+const PC = {C:0,"C#":1,D:2,"D#":3,E:4,F:5,"F#":6,G:7,"G#":8,A:9,"A#":10,B:11};   // clase de altura de cada nota (Camelot)
 
 // eco del beat: la forma de onda completa, enorme y desenfocada detrás del vidrio
 function drawAmbient() {
   const cv = $("#ambientWave"), b = S.beat;
   if (!b || document.documentElement.classList.contains("solid")) { cv.classList.remove("on"); return; }
   const W = 900, H = 300; cv.width = W; cv.height = H;
-  const g = cv.getContext("2d"), n = b.wave.length, hue = keyHue($("#key").value);
+  const g = cv.getContext("2d"), n = b.wave.length, hue = AMBER_HUE;
   const grad = g.createLinearGradient(0, 0, W, 0);
   grad.addColorStop(0, `hsl(${hue} 80% 60%)`); grad.addColorStop(.5, `hsl(${(hue + 18) % 360} 75% 64%)`); grad.addColorStop(1, `hsl(${(hue + 340) % 360} 75% 58%)`);
   g.fillStyle = grad;
@@ -1183,7 +1175,7 @@ function showBeat(b) {
   $("#bpm").value = fmt(b.bpm); $("#key").value = b.key;
   $("#gridHint").style.display = b.grid_confidence < 0.25 ? "block" : "none";
   $("#report").classList.remove("show");
-  restoreSlot(); markDetected(b.key); updateKeyMeta(); updateFx(); drawWave(); setHue(b.key); drawAmbient(); requestAnimationFrame(placeThumb);
+  restoreSlot(); markDetected(b.key); updateKeyMeta(); updateFx(); drawWave(); drawAmbient(); requestAnimationFrame(placeThumb);
   requestAnimationFrame(updateDock);
 }
 const fmt = n => (Math.round(n * 100) / 100).toString();
@@ -1225,7 +1217,7 @@ $("#bpm").addEventListener("change", updateFx);
 $("#bpm").addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); });
 $("#half").onclick = () => { $("#bpm").value = fmt(parseFloat($("#bpm").value) / 2); updateFx(); };
 $("#double").onclick = () => { $("#bpm").value = fmt(parseFloat($("#bpm").value) * 2); updateFx(); };
-$("#key").onchange = () => { updateKeyMeta(); $("#fxAt").textContent = atLabel(); setHue($("#key").value); drawAmbient(); };
+$("#key").onchange = () => { updateKeyMeta(); $("#fxAt").textContent = atLabel(); drawAmbient(); };
 function atLabel() {
   const name = { antares_pro: "Auto-Tune Pro", waves_tune_rt: "Waves Tune", both: "Los dos" }[S.profile] || "";
   return `${name} en ${esKey($("#key").value)}`;
