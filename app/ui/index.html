@@ -966,7 +966,10 @@ async function refreshStatus() {
     renderConnection(s);
     if ($("#go").dataset.state === "idle") setGo("idle");
     if (!S.settings) { applySettings(s.settings, s.mem); setTheme(s.mem.ui_theme || "glass"); }
-    setText("#appVersion", s.app_version ? `BeatSync ${s.app_version}` : "");
+    const g = s.glass || {};   // Mac: qué vidrio nativo quedó (o por qué no)
+    const glassNote = g.material === "liquid-glass" ? " · Liquid Glass" : g.material === "vibrancy" ? " · vidrio del sistema"
+      : g.error ? ` · sin vidrio (${g.error})` : "";
+    setText("#appVersion", s.app_version ? `BeatSync ${s.app_version}${glassNote}` : "");
     $("#uninstallBtn").hidden = !s.can_uninstall;
     if (!$("#key").options.length) $("#key").innerHTML = keyOptions(s.keys);
     if (!$("#profiles").children.length) renderProfiles(s.profiles, s.mem.autotune_profile);

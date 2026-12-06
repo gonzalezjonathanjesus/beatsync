@@ -77,16 +77,38 @@ def _find_webview2(control):
     return None
 
 
+_errors: list[str] = []
+
+
+def info() -> dict:
+    """Qué material quedó (para mostrarlo en Ajustes)."""
+    if mode() != "mac":
+        return {}
+    try:
+        import mac_glass
+        d = dict(mac_glass.last)
+    except Exception as e:  # noqa: BLE001
+        d = {"material": None, "error": f"{type(e).__name__}: {e}"}
+    if _errors and not d.get("material"):
+        d["error"] = _errors[-1]
+    return d
+
+
 def apply(window) -> bool:
     """Se llama cuando la ventana ya está visible. Devuelve True si quedó translúcida."""
     m = mode()
     try:
         if m == "mac":
+            try:
+                window.events.shown.wait(10)        # pywebview llama al inicio antes de mostrar la ventana
+            except Exception:
+                pass
             import mac_glass
             return mac_glass.apply(window.title)
         if m == "windows":
             return _apply_windows(window)
     except Exception as e:  # noqa: BLE001
+        _errors.append(f"{type(e).__name__}: {e}")
         print("BeatSync: sin translucidez:", e)
     return False
 

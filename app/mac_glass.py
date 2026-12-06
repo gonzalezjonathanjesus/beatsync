@@ -53,14 +53,14 @@ def _cls(name):
 def _install(title: str) -> bool:
     import AppKit  # type: ignore
 
-    app = AppKit.NSApp()
+    app = AppKit.NSApplication.sharedApplication()
     win = next((w for w in app.windows() if w.title() == title), None) or app.mainWindow()
     if win is None:
-        raise RuntimeError("no encontré la ventana")
+        raise LookupError("no encontré la ventana")
     content = win.contentView()
     web = _find_webview(content)
     if web is None:
-        raise RuntimeError("no encontré la vista web")
+        raise LookupError("no encontré la vista web")
 
     # ventana oscura, sin fondo propio y con la barra de título integrada al vidrio
     win.setAppearance_(AppKit.NSAppearance.appearanceNamed_("NSAppearanceNameDarkAqua"))
@@ -112,22 +112,40 @@ def _install(title: str) -> bool:
     return True
 
 
-def apply(title: str, timeout: float = 5.0) -> bool:
-    """Pone el vidrio. Se puede llamar desde cualquier hilo: el trabajo se hace en el principal."""
+def _install_on_main(title: str, timeout: float) -> tuple[bool, Exception | None]:
     from PyObjCTools import AppHelper  # type: ignore
 
     done = threading.Event()
-    result = {"ok": False}
+    result: dict = {"ok": False, "exc": None}
 
     def work():
         try:
             result["ok"] = _install(title)
         except Exception as e:  # noqa: BLE001
-            last["error"] = str(e)
-            print("BeatSync: sin vidrio en Mac:", e)
+            result["exc"] = e
         finally:
             done.set()
 
     AppHelper.callAfter(work)
-    done.wait(timeout)
-    return result["ok"]
+    if not done.wait(timeout):
+        return False, TimeoutError("el hilo principal no respondió")
+    return result["ok"], result["exc"]
+
+
+def apply(title: str, wait_s: float = 10.0) -> bool:
+    """Pone el vidrio. Se puede llamar desde cualquier hilo: el trabajo se hace en el principal.
+    pywebview llama a la función de inicio antes de que la ventana exista: se reintenta hasta que aparece."""
+    import time
+    deadline = time.time() + wait_s
+    while True:
+        ok, exc = _install_on_main(title, 5.0)
+        if ok:
+            last["error"] = None
+            return True
+        if isinstance(exc, LookupError) and time.time() < deadline:   # la ventana todavía no está
+            time.sleep(0.2)
+            continue
+        last["material"] = None
+        last["error"] = f"{type(exc).__name__}: {exc}" if exc else "desconocido"
+        print("BeatSync: sin vidrio en Mac:", last["error"])
+        return False

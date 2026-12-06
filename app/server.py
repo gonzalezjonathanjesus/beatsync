@@ -55,6 +55,14 @@ class Job:
                 "progress": self.progress, "result": self.result, "error": self.error, "done": self.done}
 
 
+def _glass_info():
+    try:
+        import translucency
+        return translucency.info()
+    except Exception:  # noqa: BLE001
+        return {}
+
+
 class Backend:
     def __init__(self):
         self.lock = threading.Lock()
@@ -161,6 +169,7 @@ class Backend:
             # el estado del trabajo va por /api/job; acá solo lo mínimo (sin el resultado: la forma de onda pesa ~35 KB)
             "job": {k: v for k, v in self.job.to_dict().items() if k != "result"} if self.job else None,
             "native_dialogs": True,
+            "glass": _glass_info(),
             "platform": sys.platform,
             "can_uninstall": uninstall.available(),
         }
