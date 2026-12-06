@@ -30,7 +30,7 @@ Reglas:
   ventana gris clara, texto blanco sin contraste, barra de título blanca (captura de Johnny).
 - CSS: `html.mac .app { padding-top: 44px }` (lugar para los botones de la ventana) y
   `html.glass.translucent.mac { --veil: .36 }` (contraste). El servidor agrega la clase `mac` en macOS.
-- **Solo se probó contra un AppKit simulado** (la sesión PC no tiene Mac). Falta la prueba real.
+- Probado en una Mac real (ver bitácora).
 
 ## Pedidos para la sesión Mac
 
@@ -52,5 +52,17 @@ python3 app/beatsync.py
 ```
 
 ## Bitácora
+
+- 2026-12-06 · Mac (esta misma conversación, vinculada al MacBook Pro M5 con macOS Tahoe 26.3):
+  - beta.8 no ponía el vidrio: el inicio de pywebview corre antes de que exista la ventana, y
+    `AppKit.NSApp()` no es función en PyObjC 13. Arreglado (espera la ventana; `NSApplication.sharedApplication()`).
+  - Probado en la Mac: `NSGlassEffectView` (Liquid Glass) no sirve como fondo de ventana: refracta lo
+    de ADENTRO de la ventana (es para controles flotantes); detrás de la página quedaba negro.
+    El material 21 (UnderWindowBackground) es casi opaco. El que funciona: `NSVisualEffectView`
+    behind-window con material 13 (HUDWindow) + velo `--veil: .36`. Deja ver escritorio y ventanas.
+  - Para probar sin compilar: `~/Downloads/BeatSync/prueba_glass.command` corre el código con
+    `.build-venv-mac` y deja `glass_test.log`; variantes en `glass_env.sh` (BEATSYNC_MAC_GLASS=1,
+    BEATSYNC_GLASS_MATERIAL=n, BEATSYNC_GLASS_PAGE=off, BEATSYNC_DEBUG_GLASS=1). En Ajustes, al pie,
+    dice qué vidrio quedó.
 
 - 2026-12-06 · PC: publicada beta.8; creado este archivo. Esperando la prueba en Mac.

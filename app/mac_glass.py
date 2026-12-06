@@ -1,8 +1,13 @@
 """Vidrio nativo de macOS para la ventana de BeatSync, con las APIs oficiales de Apple.
 
-- macOS 26 (Tahoe) o más nuevo: NSGlassEffectView, el material Liquid Glass del sistema.
-- macOS 11 a 15: NSVisualEffectView (material de fondo de ventana, modo oscuro), el desenfoque
-  "detrás de la ventana" que usan las apps de Apple.
+El fondo es un NSVisualEffectView en modo "detrás de la ventana" con el material HUD (oscuro y
+translúcido): deja ver el escritorio y las ventanas de atrás desenfocados. Es el mismo recurso que usa
+macOS 26 (Tahoe) para que las ventanas dejen ver lo de atrás.
+
+Probado en un MacBook Pro con Tahoe 26.3: NSGlassEffectView (Liquid Glass) NO sirve como fondo de
+ventana: refracta lo que hay DENTRO de la ventana (es para controles que flotan sobre el contenido), así
+que detrás de la página quedaba negro. Y el material "fondo de ventana" (21) es casi opaco. Se puede
+volver a probar Liquid Glass con BEATSYNC_MAC_GLASS=1, y otro material con BEATSYNC_GLASS_MATERIAL=n.
 
 La barra de título se vuelve transparente y el vidrio la cubre (fullSizeContentView), con los
 botones de cerrar/minimizar/zoom flotando arriba a la izquierda como en las apps de Apple.
@@ -11,7 +16,6 @@ Todo lo de AppKit corre en el hilo principal (si se llama desde otro hilo, AppKi
 antes la ventana quedaba en modo claro, gris y sin contraste). Si algo falla, la ventana queda como
 estaba y la interfaz usa su fondo propio.
 
-Para probar el material anterior en un Mac con Tahoe: BEATSYNC_MAC_GLASS=0.
 """
 from __future__ import annotations
 
@@ -23,7 +27,8 @@ NS_WINDOW_BELOW = -1             # NSWindowBelow
 NS_FULL_SIZE_CONTENT = 1 << 15   # NSWindowStyleMaskFullSizeContentView
 NS_TITLE_HIDDEN = 1              # NSWindowTitleHidden
 NS_VIEW_SIZABLE = 2 | 16         # NSViewWidthSizable | NSViewHeightSizable
-MAT_UNDER_WINDOW = 21            # NSVisualEffectMaterialUnderWindowBackground
+MAT_UNDER_WINDOW = 21            # NSVisualEffectMaterialUnderWindowBackground (casi opaco: no se usa)
+MAT_HUD = 13                     # NSVisualEffectMaterialHUDWindow: oscuro y translúcido
 BLEND_BEHIND_WINDOW = 0          # NSVisualEffectBlendingModeBehindWindow
 STATE_ACTIVE = 1                 # NSVisualEffectStateActive (también con la ventana sin foco)
 GLASS_REGULAR = 0                # NSGlassEffectViewStyleRegular (el "clear" deja casi sin contraste)
@@ -88,28 +93,54 @@ def _install(title: str) -> bool:
                 sub.removeFromSuperview()
 
     bounds = content.bounds()
-    glass_cls = _cls("NSGlassEffectView") if os.environ.get("BEATSYNC_MAC_GLASS", "1") != "0" else None
+    glass_cls = _cls("NSGlassEffectView") if os.environ.get("BEATSYNC_MAC_GLASS") == "1" else None
     if glass_cls is not None:
         fx = glass_cls.alloc().initWithFrame_(bounds)
         try:
-            fx.setStyle_(GLASS_REGULAR)
+            fx.setStyle_(int(os.environ.get("BEATSYNC_GLASS_STYLE", GLASS_REGULAR)))
         except Exception:
             pass
-        try:   # un tinte oscuro leve: el texto blanco se lee aunque atrás haya algo claro
-            fx.setTintColor_(AppKit.NSColor.colorWithCalibratedWhite_alpha_(0.0, 0.35))
-        except Exception:
-            pass
+        tint = float(os.environ.get("BEATSYNC_GLASS_TINT", "0.35"))
+        if tint > 0:
+            try:   # un tinte oscuro leve: el texto blanco se lee aunque atrás haya algo claro
+                fx.setTintColor_(AppKit.NSColor.colorWithCalibratedWhite_alpha_(0.0, tint))
+            except Exception:
+                pass
         last["material"] = "liquid-glass"
     else:
         fx = AppKit.NSVisualEffectView.alloc().initWithFrame_(bounds)
-        fx.setMaterial_(MAT_UNDER_WINDOW)
+        fx.setMaterial_(int(os.environ.get("BEATSYNC_GLASS_MATERIAL", MAT_HUD)))
         fx.setBlendingMode_(BLEND_BEHIND_WINDOW)
         fx.setState_(STATE_ACTIVE)
         fx.setAppearance_(AppKit.NSAppearance.appearanceNamed_("NSAppearanceNameDarkAqua"))
         last["material"] = "vibrancy"
     fx.setAutoresizingMask_(NS_VIEW_SIZABLE)
     content.addSubview_positioned_relativeTo_(fx, NS_WINDOW_BELOW, web)
+    if os.environ.get("BEATSYNC_DEBUG_GLASS"):
+        _dump(win)
     return True
+
+
+def _dump(win):
+    """Diagnóstico (BEATSYNC_DEBUG_GLASS=1): la ventana y sus vistas, para ver qué pinta qué."""
+    def walk(v, depth=0):
+        f = v.frame()
+        extra = ""
+        try:
+            extra = f" opaque={bool(v.isOpaque())}"
+        except Exception:
+            pass
+        print("  " * depth + f"{v.className()} ({f.origin.x:.0f},{f.origin.y:.0f} {f.size.width:.0f}x{f.size.height:.0f}){extra}")
+        if depth < 3:
+            for s in v.subviews():
+                walk(s, depth + 1)
+    print(f"[glass] window opaque={bool(win.isOpaque())} bg={win.backgroundColor()} mask={win.styleMask()} "
+          f"appearance={win.appearance().name() if win.appearance() else None}")
+    walk(win.contentView())
+    try:
+        walk(win.contentView().superview())   # el marco de la ventana (barra de título)
+    except Exception:
+        pass
 
 
 def _install_on_main(title: str, timeout: float) -> tuple[bool, Exception | None]:

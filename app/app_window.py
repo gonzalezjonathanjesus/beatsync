@@ -196,6 +196,14 @@ def run(initial=None):
             if backend.translucent and not translucency.apply(win):
                 backend.translucent = False                                 # plan B: el fondo propio de la interfaz
                 win.evaluate_js("window.winTranslucent = false; document.documentElement.classList.remove('translucent', 'mac')")
+            if os.environ.get("BEATSYNC_GLASS_PAGE") == "off":    # diagnóstico: solo el material nativo
+                win.evaluate_js("document.querySelector('.ambient').style.display='none'")
+            if os.environ.get("BEATSYNC_DEBUG_GLASS"):
+                time.sleep(2)
+                print("[glass] clases de la página:", win.evaluate_js("document.documentElement.className"),
+                      "| fondo body:", win.evaluate_js("getComputedStyle(document.body).backgroundColor"),
+                      "| fondo html:", win.evaluate_js("getComputedStyle(document.documentElement).backgroundColor"),
+                      "| translucency:", translucency.info(), flush=True)
             win.dom.document.events.dragover += DOMEventHandler(lambda e: None, True, True, debounce=500)
             win.dom.document.events.drop += DOMEventHandler(on_drop, True, True)
 
