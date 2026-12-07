@@ -1,5 +1,9 @@
 # Cambios
 
+## 4.2.0-beta.10
+
+- Windows: la ventana Glass es translúcida oscura, como en Mac (deja ver lo de atrás desenfocado, con más contraste).
+
 ## 4.2.0-beta.9
 
 - Mac: la ventana ahora sí es translúcida (deja ver el escritorio desenfocado), con el vidrio del sistema. En la beta.8 el efecto no llegaba a aplicarse y la ventana quedaba oscura. Probado en macOS Tahoe 26.3.

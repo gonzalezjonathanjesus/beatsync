@@ -53,6 +53,8 @@ python3 app/beatsync.py
 
 ## Bitácora
 
+- 2026-12-07 · PC: publicada **4.2.0-beta.10** (Windows: velo translúcido .30, oscuro como Mac). Pendiente: en el log de la app instalada, `yt-dlp.exe` sale con código 0 sin nada y se usa el yt-dlp incluido (las descargas andan, pero arrancan con ese intento fallido).
+
 - 2026-12-06 · Mac: publicada **4.2.0-beta.9** (vidrio del sistema en Mac, arrastre de la ventana, menú de escala nativo en letra normal, elegir Auto-Tune Pro o Waves Tune al crear la pista de voz, yt-dlp de bin-mac desde el código).
 
 - 2026-12-06 · Mac (esta misma conversación, vinculada al MacBook Pro M5 con macOS Tahoe 26.3):
